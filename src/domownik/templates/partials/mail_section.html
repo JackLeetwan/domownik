@@ -15,7 +15,7 @@
       <small class="muted">· {{ m.sent_at.date()|d(weekday=true) }} {{ m.sent_at.strftime('%H:%M') }}</small>
     </header>
     <details class="mail-body"><summary><small>Treść maila</small></summary><pre>{{ m.body }}</pre></details>
-    <form hx-post="/poczta/{{ m.id }}">
+    <form method="post" action="/poczta/{{ m.id }}">
       <input type="hidden" name="csrf" value="{{ csrf }}">
       {% if c.res.proposals %}
       <p class="muted"><small>Znalezione terminy – sprawdź i popraw. Bez godziny → kalendarz rodziny; z godziną → zadanie z przypomnieniem godzinę wcześniej.</small></p>
@@ -58,7 +58,7 @@
         <button type="submit">✓ Dopisz zaznaczone</button>
       </div>
     </form>
-    <form hx-post="/poczta/{{ m.id }}/odrzuc" class="cap-del">
+    <form method="post" action="/poczta/{{ m.id }}/odrzuc" class="cap-del">
       <input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit" class="link">Nic do dopisania – schowaj</button>
     </form>
   </article>
@@ -69,7 +69,7 @@
     {% else %}Sprawdzanie poczty wyłączone.{% endif %}
   </small></p>
   {% if mail_on %}
-  <form hx-post="/poczta/sprawdz" class="cap-del"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit" class="link">Sprawdź teraz</button></form>
+  <form method="post" action="/poczta/sprawdz" class="cap-del"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit" class="link">Sprawdź teraz</button></form>
   {% endif %}
 </section>
 {% endif %}
