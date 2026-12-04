@@ -17,6 +17,7 @@ Built to fail loudly, not silently:
 from __future__ import annotations
 
 import email
+import email.message
 import email.policy
 import email.utils
 import hashlib
@@ -164,6 +165,17 @@ def html_to_text(html: str) -> str:
     return re.sub(r"\n\s*\n\s*\n+", "\n\n", text).strip()
 
 
+def _part_text(msg: email.message.EmailMessage, kind: str) -> str | None:
+    part = msg.get_body(preferencelist=(kind,))
+    if part is None:
+        return None
+    try:
+        content = part.get_content()
+    except LookupError, ValueError:  # unknown charset – keep what can be read
+        content = (part.get_payload(decode=True) or b"").decode("utf-8", "replace")
+    return html_to_text(content) if kind == "html" else str(content)
+
+
 @dataclass
 class Parsed:
     message_id: str
@@ -185,14 +197,10 @@ def read_message(raw: bytes) -> Parsed | None:
         sent_local = (sent if sent.tzinfo else sent.replace(tzinfo=get_settings().tz)).astimezone(get_settings().tz)
     except TypeError, ValueError, IndexError:
         sent_local = datetime.now(get_settings().tz)
-    body = ""
-    part = msg.get_body(preferencelist=("plain", "html"))
-    if part is not None:
-        try:
-            content = part.get_content()
-        except LookupError, ValueError:  # unknown charset – keep what can be read
-            content = (part.get_payload(decode=True) or b"").decode("utf-8", "replace")
-        body = html_to_text(content) if part.get_content_type() == "text/html" else str(content)
+    # Plain text first – but some webmails (wp.pl) send it flattened into one line, while the HTML part keeps
+    # the paragraphs; then the HTML is read instead, as the lines are what separates one date from the next.
+    texts = [t for t in (_part_text(msg, "plain"), _part_text(msg, "html")) if t is not None]
+    body = max(texts, key=lambda t: t.strip().count("\n")) if texts else ""
     mid = str(msg.get("Message-ID") or "").strip() or "sha256:" + hashlib.sha256(raw).hexdigest()
     return Parsed(
         message_id=mid[:500],

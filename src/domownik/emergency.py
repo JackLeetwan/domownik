@@ -138,7 +138,9 @@ def _health_rows(db: Session, tree: Tree, today: date) -> list[Row]:
         prof = health.profile(p)
         meds = [
             m
-            for m in db.scalars(select(Medication).where(Medication.item_id == p.id, Medication.private_to_id.is_(None)))
+            for m in db.scalars(
+                select(Medication).where(Medication.item_id == p.id, Medication.private_to_id.is_(None))
+            )
             if m.current(today) and (m.issue_id is None or (m.issue is not None and m.issue.private_to_id is None))
         ]
         if not prof and not meds:

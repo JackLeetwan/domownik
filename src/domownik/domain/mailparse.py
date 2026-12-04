@@ -145,7 +145,17 @@ def clean_text(text: str) -> str:
         if re.match(r"^(?:W dniu|On .+ wrote:|Dnia .+ napisa)", s) and ("napisa" in s or "wrote" in s):
             break
         out.append(re.sub(r"[ \t ]+", " ", s))
-    return re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip()
+    text = re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip()
+    text = _GREETING_RE.sub("", text)
+    # a list flattened into one line ("W grudniu : 03.12 - pieczenie … 04.12 - ozdabianie …"): every
+    # "dd.mm -" or "dd.mm o godz." starts a line of its own again
+    return _INLINE_ITEM_RE.sub("\n\n", text)
+
+
+_GREETING_RE = re.compile(r"^(?:dzie[ńn] dobry|witam|szanown\w* (?:pa[ńn]stw\w*|rodzic\w*))\W*", re.I)
+_INLINE_ITEM_RE = re.compile(
+    r"(?<=\S)[ \t]+(?=(?:\d{1,2}\s*[-–]\s*)?\d{1,2}[./]\d{1,2}(?:[./]\d{2,4})?\s*(?:[-–—:]|o\s+godz))", re.I
+)
 
 
 def paragraphs(text: str) -> list[str]:

@@ -73,6 +73,31 @@ def test_december_email_every_date_with_title_and_hour():
     assert res.proposals[1].bring == []  # "przyniesie mama …" is no request to parents
 
 
+# the same email as its plain-text part arrives from one webmail: every paragraph flattened into one line
+DECEMBER_FLAT = " ".join(DECEMBER.replace("\n\n", "   ").split("\n")) + "\r\r\n"
+
+
+def test_december_email_flattened_into_one_line_reads_the_same():
+    assert "\n" not in DECEMBER_FLAT.strip()
+    flat_rows, flat = _p("Grudzień", DECEMBER_FLAT, date(2026, 11, 24))
+    rows, _res = _p("Grudzień", DECEMBER, date(2026, 11, 24))
+    assert flat_rows == rows
+    assert flat.proposals[2].bring == ["posypki", "pisaki", "cukier puder"]
+    assert flat.unread == []
+
+
+def test_read_message_prefers_html_when_plain_text_lost_its_lines(mail_on):
+    m = EmailMessage()
+    m["From"], m["To"], m["Subject"] = f"<{SENDER}>", "me@example.com", "Grudzień"
+    m["Date"], m["Message-ID"] = "Tue, 24 Nov 2026 14:40:00 +0100", "<flat@example.com>"
+    m.set_content(DECEMBER_FLAT)
+    m.add_alternative("<p>" + DECEMBER.replace("\n\n", "</p><p>") + "</p>", subtype="html")
+    p = mailwatch.read_message(m.as_bytes())
+    assert p and "\n03.12 - pieczenie pierników" in p.body
+    both = raw_email(DECEMBER)  # a plain part with its lines is still the one read
+    assert "<p>" not in mailwatch.read_message(both).body
+
+
 def test_photo_session_with_weekday():
     rows, res = _p("informacje", PHOTOS, date(2026, 11, 18))
     assert rows == [(date(2026, 11, 26), date(2026, 11, 26), None, "Sesja zdjęciowa dla grupy")]
