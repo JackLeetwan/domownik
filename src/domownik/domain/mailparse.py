@@ -59,7 +59,7 @@ _WEEKDAY_RE = re.compile(r"\b(" + "|".join(p for p, _ in WEEKDAYS) + r")\b", re.
 
 # a time: "o godzinie 8.30", "godz. 11.00", "o 9:15", "11:00"; taken out before dates are read (8.30 is no date)
 _TIME_RE = re.compile(
-    r"(?:\b(?:o\s+)?godz(?:inie|ina|\.)?\s*|\bo\s+(?=\d{1,2}[.:]\d{2}\b)|(?=\b\d{1,2}:\d{2}\b))"
+    r"(?:\b(?:o\s+)?godz(?:in(?:ie|[aęy])|\.)?\s*|\bo\s+(?=\d{1,2}[.:]\d{2}\b)|(?=\b\d{1,2}:\d{2}\b))"
     r"(\d{1,2})(?:[.:](\d{2}))?\b",
     re.I,
 )
@@ -76,6 +76,14 @@ _RELATIVE = (
     (re.compile(r"\bpojutrze\b", re.I), 2),
     (re.compile(r"\bjutr(?:o|zejsz\w*)\b", re.I), 1),
     (re.compile(r"\b(?:dzi[śs](?:iaj)?|dzisiejsz\w*)\b", re.I), 0),
+)
+# "we wtorek", "w najbliższy piątek", "w przyszłą środę" – a weekday named as the day of something; "od czwartku
+# do poniedziałku" (no "w") stays for a person to read
+_WEEKDAY_DAY_RE = re.compile(
+    r"\b(?:w|we|ten|t[ąa]|tę)\s+(?:(najbli[żz]sz\w*|przysz[łl]\w*|nast[ęe]pn\w*)\s+)?("
+    + "|".join(p for p, _ in WEEKDAYS)
+    + r")\b",
+    re.I,
 )
 # a number with a dot that is not a date: amounts, versions – nothing else is flagged as unread
 _DATE_LIKE_RE = re.compile(r"(?<![\d.,])\d{1,2}[./]\d{1,2}(?:[./]\d{2,4})?(?![\d,])")
@@ -173,7 +181,7 @@ def paragraphs(text: str) -> list[str]:
     return [" ".join(b) for b in blocks if b]
 
 
-_SENT_SPLIT = re.compile(r"(?<=[.!?])\s+(?=[A-ZĄĆĘŁŃÓŚŹŻ])")
+_SENT_SPLIT = re.compile(r"(?:(?<=[.!?])|(?<=[:;]\))|(?<=[:;]-\)))\s+(?=[A-ZĄĆĘŁŃÓŚŹŻ])")
 
 
 def sentences(par: str) -> list[str]:
@@ -226,6 +234,7 @@ class _Found:
     stop: int
     days: list[date]  # one, or every day of a list ("28, 29 i 30 grudnia")
     is_range: bool
+    warning: str | None = None  # a day worked out from a weekday that could be meant otherwise
 
 
 def _find_dates(s: str, sent: date) -> tuple[list[_Found], list[str]]:
@@ -275,8 +284,38 @@ def _find_dates(s: str, sent: date) -> tuple[list[_Found], list[str]]:
             if m:
                 found.append(_Found(m.start(), m.end(), [sent + timedelta(days=plus)], False))
                 break
+    if not found:
+        m = _WEEKDAY_DAY_RE.search(s)
+        if m:
+            found.append(_weekday_day(m, sent))
     found.sort(key=lambda f: f.start)
     return found, bad
+
+
+def _weekday_day(m: re.Match[str], sent: date) -> _Found:
+    """The first such weekday after the email was sent. "w przyszły wtorek" skips the sending week; the same
+    weekday as the email's ("w piątek" sent on a Friday) is a week later – both may be meant otherwise."""
+    wd = next(n for pat, n in WEEKDAYS if re.fullmatch(pat, m[2], re.I))
+    ahead = (wd - sent.weekday()) % 7 or 7
+    warning = None
+    day = sent + timedelta(days=ahead)
+    nxt = m[1] and re.match(r"przysz|nast", m[1], re.I)
+    if nxt and day.isocalendar()[:2] == sent.isocalendar()[:2]:
+        day += timedelta(days=7)
+    if ahead == 7 or nxt:
+        warning = f"„{m[0].strip()}” – policzyłem {day:%d.%m}; sprawdź, czy o ten tydzień chodzi"
+    return _Found(m.start(), m.end(), [day], False, warning)
+
+
+def _next_sentence_time(rest: list[str], sent: date) -> time | None:
+    """'Wycieczka do Fabryki Bombek :) Rano … wyjazd na godzinę 9.30.' – the hour of a dated sentence often
+    comes in the next one; taken only when that sentence names no day and just one hour."""
+    if not rest:
+        return None
+    blanked, times = _times(rest[0])
+    if len(times) != 1 or _find_dates(blanked, sent)[0] or _weekday_in(rest[0]) is not None:
+        return None
+    return times[0]
 
 
 def _times(s: str) -> tuple[str, list[time]]:
@@ -318,7 +357,7 @@ def _title(sentence: str, spans: list[tuple[int, int]], subject: str) -> str:
     t = re.sub(r"\(.*?\)|\(.*$", " ", t)  # "(ciasto przyniesie mama …)" goes to the note
     t = re.sub(r"[:;]-?[)(DPp]|[\U0001F300-\U0001FAFF\u2600-\u27BF]", " ", t)  # emoticons
     t = re.split(
-        r",\s*(?:na\s+kt[óo]r\w+|kt[óo]r\w+|gdzie|ponieważ|poniewaz|dlatego|aby|żeby|zeby|wi[ęe]c|zatem)\b",
+        r",\s*(?:(?:na|do|w|z|po|przy|dla)\s+kt[óo]r\w+|kt[óo]r\w+|gdzie|ponieważ|poniewaz|dlatego|aby|żeby|zeby|wi[ęe]c|zatem)\b",
         t,
         maxsplit=1,
         flags=re.I,
@@ -372,7 +411,7 @@ def parse(subject: str, body: str, sent: date) -> Result:
         sents = sentences(par)
         bring = _bring(par) if _BRING_RE.search(par) else []
         times_in_par = [t for s in sents for t in _times(s)[1]]
-        for sent_text in sents:
+        for si, sent_text in enumerate(sents):
             blanked, times = _times(sent_text)
             found, bad = _find_dates(blanked, sent)
             if bad:
@@ -400,7 +439,9 @@ def parse(subject: str, body: str, sent: date) -> Result:
                     at = (times or [None])[0] if day == end else None
                     if at is None and day == end and len(found) == 1 and len(times_in_par) == 1:
                         at = times_in_par[0]
-                    warns: list[str] = []
+                    if at is None and day == end and len(found) == 1 and not request:
+                        at = _next_sentence_time(sents[si + 1 :], sent)
+                    warns: list[str] = [f.warning] if f.warning else []
                     if wd is not None and len(found) == 1 and day == end and day.weekday() != wd:
                         warns.append(
                             f"W mailu stoi {WEEKDAY_NAMES[wd]}, a {day:%d.%m} to {WEEKDAY_NAMES[day.weekday()]} – sprawdź datę"

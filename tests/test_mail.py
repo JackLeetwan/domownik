@@ -116,6 +116,37 @@ def test_weekday_without_date_is_shown_to_read_not_guessed():
     assert len(res.unread) == 1 and "czwartku" in res.unread[0]
 
 
+TRIP = (
+    "Dzień dobry,\n\nWe wtorek nasza wycieczka do Fabryki Bombek :) Rano nie musimy się spieszyć, ponieważ wyjazd "
+    "zaplanowany jest na godzinę 9.30. Śniadanie zjemy normalnie o 8.30. Proszę aby tym razem wszystkie dzieci "
+    "przyniosły plecaki ( puste ) już w poniedziałek, do których zapakujemy II śniadanie i wodę jak zwykle :) "
+    "Powrót zaplanowany jest około godziny 13.30 na obiad.\n\npozdrawiam serdecznie\n"
+)
+
+
+def test_weekday_with_w_is_the_next_such_day_and_takes_the_hour_of_the_next_sentence():
+    rows, res = _p("wycieczka", TRIP, date(2026, 12, 4))  # a Friday
+    assert rows == [
+        (date(2026, 12, 7), date(2026, 12, 7), None, "Proszę aby tym razem wszystkie dzieci przyniosły plecaki"),
+        (date(2026, 12, 8), date(2026, 12, 8), time(9, 30), "Wycieczka do Fabryki Bombek"),
+    ]
+    assert res.unread == [] and all(p.checked for p in res.proposals)
+
+
+@pytest.mark.parametrize(
+    ("text", "sent", "day", "checked"),
+    [
+        ("W najbliższą środę bal przebierańców.", date(2026, 12, 4), date(2026, 12, 9), True),
+        ("W piątek idziemy do kina.", date(2026, 12, 4), date(2026, 12, 11), False),  # sent on a Friday
+        ("W przyszły wtorek zebranie.", date(2026, 11, 30), date(2026, 12, 8), False),  # skips the sending week
+        ("W przyszły wtorek zebranie.", date(2026, 12, 4), date(2026, 12, 8), False),
+    ],
+)
+def test_weekday_days_that_could_be_meant_otherwise_are_unticked(text, sent, day, checked):
+    (p,) = mailparse.parse("x", text, sent).proposals
+    assert p.day == day and p.checked is checked
+
+
 def test_short_heading_names_the_only_day():
     rows, res = _p("5 listopad", FAIRY, date(2026, 10, 23))
     assert rows == [(date(2026, 11, 5), date(2026, 11, 5), None, "Dzień Postaci z Bajek")]
