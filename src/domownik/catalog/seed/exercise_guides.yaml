@@ -553,6 +553,15 @@ by_key:
     mistakes:
       - "Odchylanie tułowia w bok."
       - "Unoszenie ręki wyżej niż bark."
+  cable_cross_lateral:
+    steps:
+      - "Stań pośrodku bramy wyciągów, oba bloczki na dole."
+      - "Chwyć uchwyty na krzyż: lewą ręką prawy, prawą lewy – linki tworzą X przed tobą."
+      - "Unieś obie ręce bokiem do wysokości barków, łokcie lekko ugięte."
+      - "Opuść powoli, aż dłonie miną się przed biodrami, nie tracąc napięcia linek."
+    mistakes:
+      - "Odchylanie tułowia w tył i szarpanie ciężarem."
+      - "Unoszenie barków do uszu."
   machine_lateral:
     steps:
       - "Ustaw siedzisko tak, by stawy barkowe były na wysokości osi maszyny."

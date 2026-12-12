@@ -114,6 +114,7 @@ exercises:
   # ---------------------------------------------------------------- shoulders
   - {key: lateral_raise, name: Unoszenie hantli bokiem, en: [Dumbbell Lateral Raise, Lateral Raise], pattern: lateral, muscle: shoulders, equipment: dumbbell, step: 1}
   - {key: cable_lateral, name: Unoszenie bokiem na wyciągu, en: [Cable Lateral Raise], pattern: lateral, muscle: shoulders, equipment: cable, step: 2.5}
+  - {key: cable_cross_lateral, name: Unoszenie linek wyciągu dolnego bokiem w X, en: [Cable Cross Lateral Raise, Cable Crossover Lateral Raise, Cable X Lateral Raise], pattern: lateral, muscle: shoulders, equipment: cable, step: 2.5}
   - {key: machine_lateral, name: Unoszenie bokiem na maszynie, en: [Machine Lateral Raise], pattern: lateral, muscle: shoulders, equipment: machine, step: 2.5}
   - {key: band_lateral, name: Unoszenie gumy bokiem, en: [Band Lateral Raise], pattern: lateral, muscle: shoulders, equipment: band, step: 0}
   - {key: face_pull, name: Przyciąganie liny do twarzy (face pull), en: [Cable Rope Face Pull, Face Pull], pattern: rear_delt, muscle: shoulders, equipment: cable, step: 2.5}
