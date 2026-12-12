@@ -392,6 +392,31 @@ def poses():
             fleg=(110, 104, 180)),
     ))
 
+    # cable cross lateral raise: seen from the front between two low pulleys, the cables crossing in an X
+    def tower(x):
+        return (f'<rect x="{x - 22}" y="70" width="44" height="{FLOOR - 70}" rx="6" fill="{PROP2}"/>'
+                f'<circle cx="{x}" cy="{FLOOR - 40}" r="16" fill="{PROP}"/>')
+
+    def cables(f):
+        lp, rp = (130, FLOOR - 40), (830, FLOOR - 40)
+        hn, hf = f.narm[-1], f.farm[-1]
+        line = lambda a, b: (f'<line x1="{a[0]}" y1="{a[1]}" x2="{b[0]:.0f}" y2="{b[1]:.0f}" stroke="#3b3b3b" '
+                             f'stroke-width="5" stroke-linecap="round"/>')
+        grip = lambda h: f'<circle cx="{h[0]:.0f}" cy="{h[1]:.0f}" r="14" fill="{PROP}"/>'
+        # the arms again over the body, outlined – crossed in front of it they would vanish into the torso
+        arms = limb(f.farm, 26) + limb(f.narm, 26)
+        return arms + line(lp, hn) + line(rp, hf) + grip(hn) + grip(hf)
+
+    xs = dict(front=True, nleg=(84, 90, 0), fleg=(96, 90, 180))
+    f0 = Fig((480, STAND), narm=((410, STAND + 55), 1), farm=((550, STAND + 55), -1), **xs)
+    f1 = Fig((480, STAND), narm=(-4, 6), farm=(184, 174), **xs)
+    P["cable_cross_lateral"] = ("cable-cross-lateral-raise", frame(
+        tower(130), tower(830), f0, cables(f0),
+    ), frame(
+        tower(130), tower(830), f1, cables(f1),
+        arrow(600, 330, 690, 250, -30), arrow(360, 330, 270, 250, 30),
+    ))
+
     # ---- stretches: no picture so far
     lie = (430, FLOOR - 34)
     ly = dict(nleg=(180, 180, 180), fleg=(180, 180, 180))
