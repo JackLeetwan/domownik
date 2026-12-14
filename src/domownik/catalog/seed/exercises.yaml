@@ -75,6 +75,7 @@ exercises:
   - {key: leg_curl, name: Uginanie nóg na maszynie (leżąc), en: [Lying Leg Curl, Machine Lying Leg Curl, Machine Leg Curl (Prone)], pattern: ham_iso, muscle: posterior, equipment: machine, step: 5}
   - {key: seated_leg_curl, name: Uginanie nóg na maszynie (siedząc), en: [Seated Leg Curl, Machine Seated Leg Curl], pattern: ham_iso, muscle: posterior, equipment: machine, step: 5}
   - {key: nordic_curl, name: Uginanie nordyckie (nordic curl), en: [Nordic Hamstring Curl], pattern: ham_iso, muscle: posterior, equipment: bodyweight, step: 0}
+  - {key: slider_leg_curl, name: Uginanie nóg leżąc na ręczniku, en: [Slider Leg Curl, Sliding Leg Curl, Towel Leg Curl], pattern: ham_iso, muscle: posterior, equipment: bodyweight, step: 0}
   # ---------------------------------------------------------------- horizontal push
   - {key: bench_press, name: Wyciskanie sztangi na ławce płaskiej, en: [Barbell Bench Press, Bench Press], pattern: push_h, muscle: chest, equipment: barbell, step: 2.5}
   - {key: db_bench, name: Wyciskanie hantli na ławce płaskiej, en: [Dumbbell Bench Press], pattern: push_h, muscle: chest, equipment: dumbbell, step: 2}
@@ -300,3 +301,16 @@ plans:
       - {ex: db_shoulder_press, sets: 3, reps: 12, superset: 3}
       - {ex: db_curl, sets: 3, reps: 12, superset: 4, rest: 60}
       - {ex: rope_pushdown, sets: 3, reps: 12, superset: 4, rest: 60}
+  # 🏠 at home after a gym morning: what the morning missed (biceps, rear delts, hamstrings, calves, core), nothing heavy
+  - key: home_extra
+    name: Dom – uzupełnienie
+    later: true
+    rotation: false
+    items:
+      - {ex: band_curl, sets: 3, reps: 15, superset: 1, rest: 60}
+      - {ex: band_pull_apart, sets: 3, reps: 20, superset: 1, rest: 60}
+      - {ex: single_glute_bridge, sets: 3, reps: 12, rest: 60}
+      - {ex: slider_leg_curl, sets: 3, reps: 10, superset: 2, rest: 60}
+      - {ex: bw_calf, sets: 3, reps: 20, superset: 2, rest: 60}
+      - {ex: dead_bug, sets: 3, reps: 8, superset: 3, rest: 60}
+      - {ex: side_plank, sets: 2, seconds: 30, superset: 3, rest: 60}

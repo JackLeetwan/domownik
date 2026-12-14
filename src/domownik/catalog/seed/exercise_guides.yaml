@@ -247,6 +247,15 @@ by_key:
     mistakes:
       - "Zginanie w biodrach zamiast linii prostej."
       - "Zbyt szybkie opadanie bez hamowania."
+  slider_leg_curl:
+    steps:
+      - "Połóż się na plecach na gładkiej podłodze, pod pięty włóż złożony ręcznik (albo zostań w skarpetkach), ręce wzdłuż tułowia."
+      - "Unieś biodra jak w mostku – barki, biodra i kolana w jednej linii."
+      - "Nie opuszczając bioder, przyciągnij pięty do pośladków – ręcznik sunie po podłodze."
+      - "Wysuwaj nogi powoli (ok. 3 s) do prawie prostych; łatwiej: biodra na podłogę przy wysuwaniu, trudniej: jedna noga."
+    mistakes:
+      - "Opadające biodra w trakcie ruchu."
+      - "Szarpanie zamiast wolnego wysuwania nóg."
   bench_press:
     steps:
       - "Połóż się na ławce, oczy pod sztangą, łopatki ściągnięte, stopy mocno na podłodze."

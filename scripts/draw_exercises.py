@@ -434,6 +434,21 @@ def poses():
         mat(), Fig(pg, torso=-8, head=-4, narm=((700, HF), 1), farm=((690, HF), 1), **pl),
         arrow(520, 230, 640, 330, -40),
     ))
+    # leg curl lying on the back, heels on a towel: the hips stay up, the heels slide to the glutes
+    sh = (290, FLOOR - 24)
+    towel = lambda x: f'<rect x="{x - 34}" y="{FLOOR + 2}" width="68" height="16" rx="6" fill="{ACCENT}"/>'
+    up = lambda dy: (sh[0] + math.sqrt(TOR ** 2 - dy ** 2), sh[1] - dy)  # the hip raised dy above the shoulder
+    tor = lambda hip: math.degrees(math.atan2(sh[1] - hip[1], sh[0] - hip[0]))
+    hip0, hip1 = up(40), up(80)
+    arms = dict(narm=((450, HF), -1), farm=((444, HF), -1))
+    P["slider_leg_curl"] = ("slider-leg-curl", frame(
+        mat(120, 800), towel(668), Fig(hip0, torso=tor(hip0), head=180, nleg=((654, LF), -1, -80),
+                                       fleg=((648, LF), -1, -80), **arms),
+    ), frame(
+        mat(120, 800), towel(514), Fig(hip1, torso=tor(hip1), head=180, nleg=((500, LF), -1, -60),
+                                       fleg=((494, LF), -1, -60), **arms),
+        arrow(700, FLOOR - 50, 580, FLOOR - 50),
+    ))
     return P
 
 
