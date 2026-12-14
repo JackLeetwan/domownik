@@ -76,6 +76,20 @@ def test_amounts_and_merchant_key():
     assert bankimport.merchant_key("EUROCASH REPUBLIKA") == "eurocash republika"
 
 
+def test_merchant_key_skips_the_banks_words():
+    """mBank's own words never become the rule – "kraju" once sent every card payment to one category."""
+    mk = bankimport.merchant_key
+    assert mk("OSK 12 ZAKUP PRZY UŻYCIU KARTY W KRAJU") == "osk"
+    assert mk("Orlen ZAKUP PRZY UŻYCIU KARTY W KRAJU") == "orlen"
+    assert mk("Jumbo ZAKUP PRZY UŻYCIU KARTY ZA GRANICĄ") == "jumbo"
+    assert mk("HBO Max ZAKUP PRZY UŻYCIU KARTY - INTERNET") == "hbo max"
+    assert mk("OPTIDIET.PL BLIK ZAKUP E-COMMERCE") == "optidiet"
+    assert mk("PLAY, F/50516244/11/26 PRZELEW WEWNĘTRZNY WYCHODZĄCY 7311402134") == "play"
+    assert mk("ARTUR ., PRZELEW ŚRODKÓW . BLIK P2P-WYCHODZĄCY 6911602202") == "artur"
+    assert mk("Amazon AMAZON.PL BLIK KOR. ZAKUPU E-COMMERCE") == "amazon amazon"
+    assert mk("12 ZAKUP PRZY UŻYCIU KARTY W KRAJU") == ""  # nothing left – no rule
+
+
 @pytest.fixture
 def setup(db):
     food = BudgetCategory(name="Jedzenie", kind="variable")
