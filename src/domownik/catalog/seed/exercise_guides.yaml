@@ -751,6 +751,15 @@ by_key:
     mistakes:
       - "Bujanie tułowiem i zarzucanie ciężaru."
       - "Unoszenie hantli wyżej niż barki."
+  plate_front_raise:
+    steps:
+      - "Stań prosto, chwyć talerz oburącz z boków (dłonie na godzinie 3 i 9), talerz przed udami."
+      - "Unieś talerz przed siebie na prawie prostych rękach do wysokości oczu."
+      - "Zatrzymaj się na moment u góry, brzuch napięty."
+      - "Opuść powoli przed uda."
+    mistakes:
+      - "Odchylanie tułowia do tyłu i zarzucanie ciężaru biodrami."
+      - "Unoszenie talerza nad głowę – barki pracują wtedy pod zbyt dużym obciążeniem."
   shrug:
     steps:
       - "Stań prosto z hantlami przy bokach, dłonie zwrócone do tułowia."

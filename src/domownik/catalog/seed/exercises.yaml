@@ -137,6 +137,7 @@ exercises:
   - {key: incline_machine_press, name: Wyciskanie na maszynie na skosie, en: [Machine Incline Chest Press, Leverage Incline Chest Press], pattern: push_h, muscle: chest, equipment: machine, step: 5}
   - {key: arnold_press, name: Wyciskanie Arnolda, en: [Dumbbell Arnold Press, Dumbbell Seated Arnold Press], pattern: push_v, muscle: shoulders, equipment: dumbbell, step: 2}
   - {key: front_raise, name: Unoszenie hantli przodem, en: [Dumbbell Front Raise, Dumbbell One-Arm Front Raise], pattern: lateral, muscle: shoulders, equipment: dumbbell, step: 1}
+  - {key: plate_front_raise, name: Unoszenie talerza przodem, en: [Front Plate Raise, Plate Front Raise], pattern: lateral, muscle: shoulders, equipment: bodyweight, step: 5}
   - {key: shrug, name: Wzruszanie ramion z hantlami (szrugsy), en: [Dumbbell Shoulder Shrug, Dumbbell Shrug], pattern: rear_delt, muscle: shoulders, equipment: dumbbell, step: 2}
   - {key: hip_abduction, name: Odwodzenie nóg na maszynie, en: [Machine Hip Abduction], pattern: glute, muscle: posterior, equipment: machine, step: 5}
   - {key: rope_overhead_ext, name: Prostowanie ramion nad głową na wyciągu (lina), en: [Cable Rope Overhead Tricep Extension, Cable High Pulley Tricep Extension], pattern: triceps, muscle: triceps, equipment: cable, step: 2.5}
