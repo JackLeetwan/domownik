@@ -417,6 +417,26 @@ def poses():
         arrow(600, 330, 690, 250, -30), arrow(360, 330, 270, 250, 30),
     ))
 
+    # cable lateral raise: one arm, standing side-on to a low pulley (seen from the front); the far hand holds the
+    # handle with the cable across the body, the near hand holds the machine. Not the bent-over seated raise
+    # (that one is for the rear delts).
+    def one_cable(f):
+        pulley, h = (300, FLOOR - 40), f.narm[-1]
+        return (limb(f.narm, 26)
+                + f'<line x1="{pulley[0]}" y1="{pulley[1]}" x2="{h[0]:.0f}" y2="{h[1]:.0f}" stroke="#3b3b3b" '
+                  f'stroke-width="5" stroke-linecap="round"/>'
+                + f'<circle cx="{h[0]:.0f}" cy="{h[1]:.0f}" r="14" fill="{PROP}"/>')
+
+    hold = ((322, STAND - 30), -1)
+    l0 = Fig((480, STAND), narm=((440, STAND + 55), 1), farm=hold, **xs)
+    l1 = Fig((480, STAND), narm=(-4, 6), farm=hold, **xs)
+    P["cable_lateral"] = ("cable-lateral-raise", frame(
+        tower(300), l0, one_cable(l0),
+    ), frame(
+        tower(300), l1, one_cable(l1),
+        arrow(600, 330, 690, 250, -30),
+    ))
+
     # ---- stretches: no picture so far
     lie = (430, FLOOR - 34)
     ly = dict(nleg=(180, 180, 180), fleg=(180, 180, 180))
