@@ -88,12 +88,13 @@ by_key:
   bulgarian:
     steps:
       - "Stań tyłem do ławki, oprzyj na niej grzbiet tylnej stopy, hantle trzymaj w opuszczonych rękach."
-      - "Ustaw przednią stopę na tyle daleko, by w dole kolano było nad stopą."
-      - "Opuść się w dół, aż tylne kolano prawie dotknie podłogi, tułów prosto."
-      - "Wypchnij się z pięty przedniej nogi do góry."
+      - "Przednią stopę postaw daleko (dłuższy krok), żeby w dole biodro mogło zejść nisko."
+      - "Pochyl tułów do przodu o ok. 30–45° (plecy proste) – to przenosi pracę na pośladek przedniej nogi."
+      - "Schodź powoli, aż tylne kolano prawie dotknie podłogi i poczujesz rozciąganie pośladka; zatrzymaj się na chwilę w dole."
+      - "Wypchnij się z całej stopy przedniej nogi do góry, nie prostując tułowia do pionu."
     mistakes:
-      - "Przednie kolano ucieka do środka."
-      - "Odpychanie się tylną nogą zamiast przednią."
+      - "Tułów w pionie i krótki krok – ćwiczenie robi się głównie na przód uda."
+      - "Płytkie zejście albo przednie kolano uciekające do środka – tracisz najważniejszą, rozciągniętą część ruchu."
   db_lunge:
     steps:
       - "Stań prosto z hantlami w opuszczonych rękach, stopy na szerokość bioder."
@@ -1003,6 +1004,16 @@ by_key:
     mistakes:
       - "Przeprost w lędźwiach na górze."
       - "Bujanie się i szarpanie zamiast spokojnego ruchu."
+  glute_back_extension:
+    steps:
+      - "Ustaw wałek ławki rzymskiej (45°) nisko – na wysokości bioder albo tuż pod nimi, żeby biodra mogły się swobodnie zginać."
+      - "Stopy na platformie rozstaw i obróć palcami na zewnątrz (ok. 45°), dociskaj stopy całą powierzchnią."
+      - "Zaokrąglij lekko plecy (broda do klatki) i trzymaj je tak przez cały ruch – lędźwie nie pracują."
+      - "Opuść tułów jak najniżej, aż poczujesz mocne rozciągnięcie pośladków; chwila zatrzymania w dole."
+      - "Unieś tułów, napinając pośladki i wypychając biodra w wałek, tylko do linii prostej ciała; ciężar (talerz, hantel) trzymaj przy klatce."
+    mistakes:
+      - "Proste plecy i przeprost na górze – ruch przejmują lędźwie zamiast pośladków."
+      - "Za wysoko ustawiony wałek blokuje zgięcie w biodrach i skraca rozciągnięcie."
   pull_through:
     steps:
       - "Ustaw linę na dolnym wyciągu, stań tyłem do niego i chwyć linę między nogami."

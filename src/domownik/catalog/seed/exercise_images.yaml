@@ -108,6 +108,7 @@ by_key:
   sumo_deadlift: Sumo Deadlift
   good_morning: Good Morning
   back_extension: Hyperextensions (Back Extensions)
+  glute_back_extension: Hyperextensions (Back Extensions)  # the same machine; the guide says what differs
   pull_through: Pull Through
   rack_pull: Rack Pulls
   glute_kickback: Glute Kickback

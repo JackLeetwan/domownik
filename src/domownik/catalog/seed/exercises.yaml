@@ -168,6 +168,7 @@ exercises:
   - {key: sumo_deadlift, name: Martwy ciąg sumo, en: [Barbell Sumo Deadlift, Sumo Deadlift], pattern: hinge, muscle: posterior, equipment: barbell, step: 2.5}
   - {key: good_morning, name: Skłony ze sztangą (good morning), en: [Barbell Good Morning, Good Morning], pattern: hinge, muscle: posterior, equipment: barbell, step: 2.5}
   - {key: back_extension, name: Wyprosty tułowia na ławce rzymskiej, en: [Back Extension, Hyperextension, 45 Degree Hyperextension, Roman Chair Back Extension], pattern: hinge, muscle: posterior, equipment: bodyweight, step: 0}
+  - {key: glute_back_extension, name: Wyprosty tułowia na pośladki (ławka rzymska), en: [Glute Hyperextension, Glute-Focused Back Extension, 45 Degree Glute Hyperextension], pattern: glute, muscle: posterior, equipment: bodyweight, step: 2.5}
   - {key: pull_through, name: Przeciąganie linki między nogami (pull-through), en: [Cable Pull Through], pattern: hinge, muscle: posterior, equipment: cable, step: 2.5}
   - {key: rack_pull, name: Martwy ciąg z podwyższenia (rack pull), en: [Barbell Rack Pull, Rack Pull], pattern: hinge, muscle: posterior, equipment: barbell, step: 2.5}
   - {key: glute_kickback, name: Odrzuty nogi w klęku podpartym, en: [Glute Kickback, Donkey Kick, Bodyweight Donkey Kick], pattern: glute, muscle: posterior, equipment: bodyweight, step: 0}
