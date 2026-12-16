@@ -24,13 +24,13 @@ by_key:
       - "Pochylanie tułowia i opuszczanie hantla od klatki."
   leg_press:
     steps:
-      - "Usiądź na maszynie, plecy dociśnij do oparcia, stopy na platformie na szerokość barków."
-      - "Wypchnij platformę i zwolnij blokady, nie prostując kolan do końca."
-      - "Opuszczaj platformę powoli, aż kolana zbliżą się do klatki, a biodra zostają na siedzisku."
+      - "Usiądź na maszynie, plecy dociśnij do oparcia, wypchnij platformę i zwolnij blokady."
+      - "Stopy postaw wyżej na platformie – mniej zginasz kolano, więcej pracują pośladki i tył uda."
+      - "Opuszczaj platformę powoli do kąta ok. 90° w kolanach (oszczędza łąkotkę); biodra zostają na siedzisku."
       - "Wypchnij platformę z całych stóp do niemal pełnego wyprostu."
     mistakes:
-      - "Odrywanie pośladków i zaokrąglanie dolnego odcinka pleców."
-      - "Blokowanie kolan na górze."
+      - "Schodzenie głębiej niż ok. 90° – miednica się podwija, a kolano jest mocno zgięte pod dużym ciężarem."
+      - "Kolana uciekające do środka albo blokowane w przeproście na górze."
   hack_squat:
     steps:
       - "Oprzyj plecy o oparcie, barki pod wałkami, stopy na platformie na szerokość barków."
@@ -71,11 +71,11 @@ by_key:
     steps:
       - "Usiądź na maszynie, wałek oprzyj nad kostkami, kolana w linii osi obrotu maszyny."
       - "Chwyć uchwyty po bokach i dociśnij plecy do oparcia."
-      - "Wyprostuj nogi do pełnego wyprostu i zatrzymaj na chwilę, napinając uda."
-      - "Opuść ciężar powoli, nie odkładając go całkiem na stos."
+      - "Prostuj nogi spokojnie, bez zamachu, do wyprostu (bez przeprostu) i zatrzymaj na chwilę, napinając uda."
+      - "Opuszczaj ciężar wolno (ok. 3 s), nie odkładając go całkiem na stos; ciężar umiarkowany – 10–15 powtórzeń z zapasem 1–2."
     mistakes:
-      - "Wyrzucanie ciężaru zamachem."
-      - "Odrywanie pośladków od siedziska."
+      - "Wyrzucanie ciężaru zamachem i „strzał” do pełnego wyprostu – drażni okolicę pod rzepką."
+      - "Za duży ciężar kosztem kontroli; ból z przodu kolana = mniejszy ciężar albo krótszy zakres u góry."
   sissy_squat:
     steps:
       - "Stań prosto, stopy na szerokość bioder, przytrzymaj się jedną ręką stabilnego oparcia."
@@ -90,11 +90,11 @@ by_key:
       - "Stań tyłem do ławki, oprzyj na niej grzbiet tylnej stopy, hantle trzymaj w opuszczonych rękach."
       - "Przednią stopę postaw daleko (dłuższy krok), żeby w dole biodro mogło zejść nisko."
       - "Pochyl tułów do przodu o ok. 30–45° (plecy proste) – to przenosi pracę na pośladek przedniej nogi."
-      - "Schodź powoli, aż tylne kolano prawie dotknie podłogi i poczujesz rozciąganie pośladka; zatrzymaj się na chwilę w dole."
+      - "Schodź powoli, aż przednie kolano zegnie się do ok. 90° (nie głębiej – chroni łąkotkę) i poczujesz rozciąganie pośladka; chwila zatrzymania w dole."
       - "Wypchnij się z całej stopy przedniej nogi do góry, nie prostując tułowia do pionu."
     mistakes:
       - "Tułów w pionie i krótki krok – ćwiczenie robi się głównie na przód uda."
-      - "Płytkie zejście albo przednie kolano uciekające do środka – tracisz najważniejszą, rozciągniętą część ruchu."
+      - "Przednie kolano ucieka do środka, skręca się albo wychodzi daleko przed palce."
   db_lunge:
     steps:
       - "Stań prosto z hantlami w opuszczonych rękach, stopy na szerokość bioder."
