@@ -1138,6 +1138,24 @@ by_key:
     mistakes:
       - "Ściąganie samymi łopatkami zamiast pracy tylnej części barków."
       - "Za duży ciężar i szarpanie tułowiem."
+  incline_rear_fly:
+    steps:
+      - "Ustaw ławkę na 30–45° i połóż się na niej przodem, klatka oparta, hantle zwisają pod barkami."
+      - "Łokcie lekko ugięte, kciuki skierowane do siebie lub w dół."
+      - "Unieś ręce szeroko na boki do wysokości barków, prowadząc ruch łokciami."
+      - "Opuść powoli do pełnego wyprostu w dół – na dole tylny akton jest rozciągnięty."
+    mistakes:
+      - "Odrywanie klatki od ławki i bujanie."
+      - "Ściąganie łopatek zamiast unoszenia ramion – lżejszy ciężar, ruch z barku."
+  cable_bent_rear_raise:
+    steps:
+      - "Ustaw wyciąg na samym dole, stań bokiem i chwyć uchwyt dalszą ręką."
+      - "Pochyl tułów prawie do poziomu, plecy proste, kolana lekko ugięte; ręka zwisa przed ciałem."
+      - "Unieś rękę bokiem i lekko do tyłu, aż ramię będzie na linii pleców."
+      - "Wróć powoli, pozwalając linie przeciągnąć rękę przed ciało."
+    mistakes:
+      - "Obracanie tułowia, żeby dorzucić rękę wyżej."
+      - "Zginanie łokcia jak przy wiosłowaniu."
   cable_ext_rotation:
     steps:
       - "Ustaw uchwyt wyciągu na wysokości łokcia i stań bokiem do niego."

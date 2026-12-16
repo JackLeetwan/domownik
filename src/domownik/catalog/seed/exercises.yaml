@@ -183,6 +183,8 @@ exercises:
   - {key: upright_row, name: Podciąganie sztangi wzdłuż tułowia, en: [Barbell Upright Row, Upright Row], pattern: lateral, muscle: shoulders, equipment: barbell, step: 2.5}
   - {key: bb_shrug, name: Wzruszanie ramion ze sztangą (szrugsy), en: [Barbell Shrug, Barbell Shoulder Shrug], pattern: rear_delt, muscle: shoulders, equipment: barbell, step: 2.5}
   - {key: cable_rear_delt, name: Odwrotne rozpiętki na wyciągu, en: [Cable Rear Delt Fly, Cable Reverse Fly, Cable Cross-Over Revers Fly], pattern: rear_delt, muscle: shoulders, equipment: cable, step: 2.5}
+  - {key: incline_rear_fly, name: Odwrotne rozpiętki leżąc przodem na ławce skośnej, en: [Dumbbell Lying Rear Lateral Raise, Chest Supported Rear Delt Fly, Incline Rear Delt Fly, Chest Supported Reverse Fly], pattern: rear_delt, muscle: shoulders, equipment: dumbbell, step: 1}
+  - {key: cable_bent_rear_raise, name: Unoszenie linki wyciągu dolnego w opadzie tułowia jednorącz, en: [Bent Over Low-Pulley Side Lateral, Cable Bent Over Rear Delt Raise, Cable One Arm Rear Delt Raise], pattern: rear_delt, muscle: shoulders, equipment: cable, step: 2.5}
   - {key: cable_ext_rotation, name: Rotacja zewnętrzna na wyciągu, en: [Cable External Rotation, Cable Standing Shoulder External Rotation], pattern: rear_delt, muscle: shoulders, equipment: cable, step: 1.25}
   - {key: band_ext_rotation, name: Rotacja zewnętrzna z gumą, en: [Band External Rotation, Band Shoulder External Rotation], pattern: rear_delt, muscle: shoulders, equipment: band, step: 0}
   - {key: kb_press, name: Wyciskanie kettlebell nad głowę, en: [Kettlebell Press, Kettlebell Overhead Press, Kettlebell One-Arm Overhead Press, Double Kettlebell Press], pattern: push_v, muscle: shoulders, equipment: kettlebell, step: 4}
