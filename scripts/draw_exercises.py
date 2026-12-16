@@ -254,6 +254,17 @@ def poses():
                    nleg=((370, LF), 1, 25), fleg=((370, LF), 1, 25)),
         arrow(690, 380, 690, 470),
     ))
+    # spanish squat: a band from a post in front, around the back of the knees; hips go back, shins stay vertical
+    knee_y = LF - SH
+    post = (f'<rect x="{770 - 18}" y="150" width="36" height="{FLOOR - 150}" rx="6" fill="{PROP2}"/>'
+            + anchor(770, knee_y))
+    P["spanish_squat"] = ("spanish-squat", frame(
+        post, Fig((450, STAND), narm=(95, 95), farm=(95, 95)), band((770, knee_y), (438, knee_y)),
+    ), frame(
+        post, Fig((450 - TH, knee_y), torso=-74, narm=(-8, -4), farm=(-8, -4), nleg=(0, 90, 0), fleg=(0, 90, 0)),
+        band((770, knee_y), (438, knee_y)),
+        arrow(200, 230, 200, 330),
+    ))
     kh = (440, LF - TH)
     ksh = go(kh, TOR, -90)
     anc = (680, 50)
