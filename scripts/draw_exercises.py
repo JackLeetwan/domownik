@@ -491,18 +491,16 @@ def render(svg: str, png: Path) -> None:
 
 # Drawings replaced by stock photos (Pexels, free to use without attribution: pexels.com/license): slug → photo id
 # (pexels.com/photo/<id>/), one frame, 320×213. Running the script without names leaves them alone.
+# Checked by eye 2026-12-16: the doorway stretch, band pulldown and sumo squat photos showed something else – back to drawings.
 STOCK = {
     "wall-sit": 5038859,
     "bird-dog": 6454196,
     "pike-push-up": 3758148,
-    "band-pulldown": 4920470,
     "band-row": 5067749,
     "band-curl": 4920435,
     "band-pushdown": 30672398,
-    "barbell-sumo-squat": 1552249,
     "poliquin-step": 4587386,
     "plank-rotation": 4775188,
-    "doorway-chest-stretch": 5743233,
     "thread-the-needle": 9194299,
     "downward-dog": 6303735,
     "hips-90-90": 4804308,
