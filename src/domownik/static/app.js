@@ -1853,8 +1853,38 @@
       root.querySelectorAll("details[data-open-wide]").forEach((d) => { d.open = true; });
     }
     const card = root.matches && root.matches(".timeline-card") ? root : root.querySelector && root.querySelector(".timeline-card");
-    if (card) initTimeline(card);
+    if (card) {
+      // folded to one line: vis is started only on unfold (no request for a timeline nobody looks at)
+      const folded = store.get(TL_FOLD_KEY) === "1";
+      setTimelineFold(card, !folded);
+      if (!folded) initTimeline(card);
+    }
     updateBulk();
+  });
+
+  // ------------------------------------------------------------------ timeline folded to one line
+  const TL_FOLD_KEY = "domownik.timeline.folded";
+  function setTimelineFold(card, open) {
+    card.classList.toggle("tl-collapsed", !open);
+    const btn = card.querySelector("[data-tl-fold]");
+    if (btn) {
+      btn.textContent = open ? "▴" : "▾";
+      btn.setAttribute("aria-expanded", String(open));
+      btn.setAttribute("aria-label", open ? "Zwiń oś czasu" : "Rozwiń oś czasu");
+      btn.title = btn.getAttribute("aria-label");
+    }
+  }
+  document.addEventListener("click", (ev) => {
+    const btn = ev.target.closest && ev.target.closest("[data-tl-fold]");
+    if (!btn) return;
+    const card = btn.closest(".timeline-card");
+    const open = card.classList.contains("tl-collapsed");
+    setTimelineFold(card, open);
+    store.set(TL_FOLD_KEY, open ? "0" : "1");
+    if (!open) return;
+    const container = card.querySelector(".timeline");
+    // started before it was folded: vis measured nothing while hidden, so it lays itself out again
+    if (container && container.dataset.dmInit) { if (current) current.redraw(); } else initTimeline(card);
   });
 
   // ------------------------------------------------------------------ bulk assignment (/przypisania)

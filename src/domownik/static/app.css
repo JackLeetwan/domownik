@@ -137,6 +137,13 @@ button.link { background: none; border: 0; padding: 0; color: var(--pico-primary
 .timeline-legend { font-size: 0.78rem; margin: 0.4rem 0 0; display: flex; flex-wrap: wrap; gap: 0.25rem 0.9rem; align-items: center; }
 .timeline-legend .tl-key { white-space: nowrap; } /* a dot never ends a line without its word */
 .timeline-legend .tl-key .dot { margin-right: 0.2rem; }
+/* folded to one line (▴/▾, remembered on this device): only the title and the toggle stay */
+.timeline-toolbar .tl-fold { padding: 0 0.4rem; border: 0; background: transparent; color: var(--pico-primary); font-size: 1rem; line-height: 1; }
+.tl-title { display: none; font-size: 0.9rem; font-weight: 600; align-self: center; }
+.timeline-card.tl-collapsed { padding: 0.35rem 0.75rem; }
+.timeline-card.tl-collapsed .timeline-toolbar { margin-bottom: 0; }
+.timeline-card.tl-collapsed .tl-title { display: inline; }
+.timeline-card.tl-collapsed :is(.zoom, [data-today], .switch, .timeline, .timeline-status, .timeline-legend) { display: none; }
 .dot { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 50%; margin-right: -0.5rem; vertical-align: middle; }
 .dot.overdue { background: var(--dm-overdue); } .dot.soon { background: var(--dm-soon); } .dot.later { background: var(--dm-later); }
 .dot.forecast { background: transparent; border: 2px dashed var(--dm-forecast); } .dot.done { background: var(--dm-done); }
