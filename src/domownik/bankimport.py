@@ -200,6 +200,11 @@ NOISE = (
     "eur",
 )
 TASK_DAYS_EARLY, TASK_DAYS_LATE = 10, 20  # a payment this many days before / after the task's due date
+# a payee that paid a task before (the SGB account the mortgage goes to) may pay it up to a month ahead –
+# the instalment taken on the 1st is sent with the previous month's salary – and may differ a bit from the plan
+PAYEE_DAYS_EARLY = 35
+PAYEE_TOLERANCE_PCT = 15
+ACCOUNT = re.compile(r"(?<!\d)\d{26}(?!\d)")
 OWN_TRANSFER = ("przelew własny", "przelew wlasny", "przelew wewnętrzny", "przelew między rachunkami")
 
 
@@ -214,6 +219,40 @@ def merchant_key(description: str) -> str:
         text = re.sub(rf"(?<!\w){re.escape(phrase)}(?!\w)", " ", text)
     words = [w for w in normalize(text).split() if len(w) >= 3 and not any(ch.isdigit() for ch in w)]
     return " ".join(words[:2])[:80]
+
+
+def payee_key(description: str) -> str:
+    """Who the money went to: the account number of a transfer, otherwise the shop's words."""
+    m = ACCOUNT.search(description.replace(" ", ""))
+    return m.group(0) if m else merchant_key(description)
+
+
+def known_payees(db: Session, task_ids: set[int]) -> dict[int, set[str]]:
+    """Task → payees of its earlier payments that came from a bank statement."""
+    out: dict[int, set[str]] = {}
+    if not task_ids:
+        return out
+    rows = db.execute(
+        select(Transaction.task_id, BankLine.description)
+        .join(BankLine, BankLine.transaction_id == Transaction.id)
+        .where(Transaction.task_id.in_(task_ids))
+        .execution_options(all_private=True)
+    )
+    for task_id, desc in rows:
+        key = payee_key(desc)
+        if len(key) >= 3:
+            out.setdefault(task_id, set()).add(key)
+    return out
+
+
+def _payee_match(t: Task, ln: Line, payees: dict[int, set[str]]) -> bool:
+    """The task's own payee, an amount near the plan, from a month before its due date."""
+    plan = abs(t.amount_gr or 0)
+    return (
+        payee_key(ln.description) in payees.get(t.id, ())
+        and abs(abs(ln.amount_gr) - plan) <= plan * PAYEE_TOLERANCE_PCT // 100
+        and -PAYEE_DAYS_EARLY <= (ln.booked_on - t.next_due_date).days <= TASK_DAYS_LATE
+    )
 
 
 @dataclass
@@ -315,11 +354,12 @@ def propose(db: Session, lines: list[Line], today: date) -> Preview:
                 Task.active.is_(True),
                 Task.amount_gr.is_not(None),
                 Task.direction != "none",
-                Task.next_due_date.between(first, last),
+                Task.next_due_date.between(first, last + timedelta(days=PAYEE_DAYS_EARLY)),
             )
             .execution_options(all_private=True)
         )
     )
+    payees = known_payees(db, {t.id for t in tasks})
     incomes = list(db.scalars(select(RecurringIncome)))
     rules = list(db.scalars(select(BankRule)))
     cats = budget.active_categories(db)
@@ -359,6 +399,21 @@ def propose(db: Session, lines: list[Line], today: date) -> Preview:
             continue
         # 2. a planned payment / income of that amount around that day
         if not income:
+            # the payee of this task's earlier payments (closest due date first)
+            known = sorted(
+                (
+                    t
+                    for t in tasks
+                    if t.id not in used_task and t.direction == "expense" and _payee_match(t, ln, payees)
+                ),
+                key=lambda t, x=ln: abs((t.next_due_date - x.booked_on).days),
+            )
+            if known:
+                used_task.add(known[0].id)
+                out.tasks[known[0].id] = known[0]
+                p.choice, p.why = f"task:{known[0].id}", "płatność z harmonogramu (ten sam odbiorca co poprzednio)"
+                out.proposals.append(p)
+                continue
             cands = [
                 t
                 for t in tasks
@@ -469,7 +524,10 @@ def book(db: Session, lines: list[tuple[Line, str, bool]], *, user, today: date)
             task = db.get(Task, obj_id)
             # the preview may be stale: ticked off by hand meanwhile → the task moved on, do not pay it twice
             due = task.next_due_date if task is not None and task.active else None
-            if due is not None and -TASK_DAYS_EARLY <= (ln.booked_on - due).days <= TASK_DAYS_LATE:
+            early = TASK_DAYS_EARLY
+            if due is not None and _payee_match(task, ln, known_payees(db, {task.id})):
+                early = PAYEE_DAYS_EARLY
+            if due is not None and -early <= (ln.booked_on - due).days <= TASK_DAYS_LATE:
                 comp = complete_task(
                     db,
                     task,

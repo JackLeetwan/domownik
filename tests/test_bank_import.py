@@ -289,3 +289,72 @@ def test_big_statement_saves(auth_client, db, setup):
         }
     r = auth_client.post("/budzet/import/zapisz", data=form)
     assert r.status_code == 200 and db.scalar(select(func.count(BankLine.ref))) == 200
+
+
+SGB = "70866900013010010059920001"
+
+
+def test_payee_of_earlier_payments_pays_the_instalment_a_month_ahead(db, user):
+    """The mortgage taken on the 1st is sent ~2 weeks before the due date (end of the month) to the same account:
+    the transfer pays the instalment; a small transfer to that account or a stranger's of that amount does not."""
+    from domownik.services import complete_task
+
+    loans = Item(name="Finanse", kind="group")
+    credit = BudgetCategory(name="Kredyt i raty", kind="fixed")
+    db.add_all([loans, credit])
+    db.commit()
+    task = Task(
+        item_id=loans.id,
+        title="Kredyt SGB – rata",
+        category="payment",
+        recurrence={"mode": "monthly", "day": 31},
+        next_due_date=date(2026, 11, 30),
+        amount_gr=683600,
+        direction="expense",
+        budget_category_id=credit.id,
+    )
+    db.add(task)
+    db.commit()
+    head = "#Data operacji;#Opis operacji;#Rachunek;#Kategoria;#Kwota;\n"
+    wire = f'"PAULINA LITKOWSKA, WYPŁATA PRZELEW ZEWNĘTRZNY WYCHODZĄCY {SGB}";"eKonto 1";"Dom - inne"'
+    # November: no payee known yet – 11 days early is outside the plain window, picked by hand
+    nov = bankimport.parse_statement((head + f"2026-11-19;{wire};-6 720,00 PLN;").encode())
+    assert bankimport.propose(db, nov, date(2026, 11, 20)).proposals[0].choice != f"task:{task.id}"
+    complete_task(db, task, user=user, done_on=date(2026, 11, 19), amount_gr=672000, km=None, vendor=None, notes=None)
+    paid = db.scalar(select(Transaction).where(Transaction.task_id == task.id))
+    db.add(
+        BankLine(
+            ref=nov[0].ref,
+            booked_on=nov[0].booked_on,
+            amount_gr=-672000,
+            description=nov[0].description,
+            transaction_id=paid.id,
+        )
+    )
+    db.commit()
+    assert task.next_due_date == date(2026, 12, 31)
+
+    dec = bankimport.parse_statement(
+        (
+            head
+            + f'2026-12-03;"PAULINA LITKOWSKA, WYMIANA OLEJU PRZELEW ZEWNĘTRZNY WYCHODZĄCY {SGB}";"eKonto 1";"Auto";-700,00 PLN;\n'
+            + '2026-12-10;"JAN KOWALSKI, ZA SAMOCHÓD PRZELEW ZEWNĘTRZNY WYCHODZĄCY 11114020040000380282601661";"eKonto 1";"Inne";-6 730,00 PLN;\n'
+            + f"2026-12-17;{wire};-6 730,00 PLN;\n"
+        ).encode()
+    )
+    pv = bankimport.propose(db, dec, date(2026, 12, 17))
+    assert [p.choice == f"task:{task.id}" for p in pv.proposals] == [False, False, True]
+    sgb = pv.proposals[2]
+    res = bankimport.book(db, [(sgb.line, sgb.choice, False)], user=user, today=date(2026, 12, 17))
+    db.expire_all()
+    assert res.paid == 1 and db.get(Task, task.id).next_due_date == date(2027, 1, 31)
+    tx = db.scalar(
+        select(Transaction)
+        .join(BankLine, BankLine.transaction_id == Transaction.id)
+        .where(BankLine.ref == sgb.line.ref)
+    )
+    assert tx.task_id == task.id and tx.amount_gr == -673000 and tx.budget_category_id == credit.id
+    # saved again from a stale preview: the task has moved on – not paid twice
+    again = bankimport.parse_statement((head + f"2026-12-18;{wire};-6 730,00 PLN;").encode())
+    res = bankimport.book(db, [(again[0], f"task:{task.id}", False)], user=user, today=date(2026, 12, 18))
+    assert res.paid == 0 and db.get(Task, task.id).next_due_date == date(2027, 1, 31)
