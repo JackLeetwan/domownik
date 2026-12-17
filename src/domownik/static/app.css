@@ -138,7 +138,7 @@ button.link { background: none; border: 0; padding: 0; color: var(--pico-primary
 .timeline-legend .tl-key { white-space: nowrap; } /* a dot never ends a line without its word */
 .timeline-legend .tl-key .dot { margin-right: 0.2rem; }
 /* folded to one line (▴/▾, remembered on this device): only the title and the toggle stay */
-.timeline-toolbar .tl-fold { padding: 0 0.4rem; border: 0; background: transparent; color: var(--pico-primary); font-size: 1rem; line-height: 1; }
+.timeline-toolbar .tl-fold { min-width: 2.4rem; padding: 0 0.4rem; border: 0; background: transparent; color: var(--pico-primary); font-size: 1rem; line-height: 1; }
 .tl-title { display: none; font-size: 0.9rem; font-weight: 600; align-self: center; }
 .timeline-card.tl-collapsed { padding: 0.35rem 0.75rem; }
 .timeline-card.tl-collapsed .timeline-toolbar { margin-bottom: 0; }
