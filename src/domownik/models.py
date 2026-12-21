@@ -1820,6 +1820,11 @@ class BodyCheck(Base):
     arm: Mapped[float | None]
     waist: Mapped[float | None]
     thigh: Mapped[float | None]
+    shoulders: Mapped[float | None]  # a girth here, not the width across the back as in 📏 Wymiary
+    forearm: Mapped[float | None]
+    calf: Mapped[float | None]
+    neck: Mapped[float | None]
+    hips: Mapped[float | None]
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     photos: Mapped[list[BodyPhoto]] = relationship(back_populates="check", cascade="all, delete-orphan")

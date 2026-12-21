@@ -57,13 +57,15 @@ def test_sylwetka_and_weight_only_for_owner(client, auth_client, db, user, famil
     db.add_all(
         [
             BodySize(item_id=me.id, measured_on=today() - timedelta(days=60), chest=100),
-            BodyCheck(user_id=user.id, day=today() - timedelta(days=3), chest=104, waist=83),
+            BodyCheck(user_id=user.id, day=today() - timedelta(days=3), chest=104, waist=83, calf=39, shoulders=120),
             BodyWeight(user_id=user.id, day=today(), kg=78.4),
         ]
     )
     db.commit()
     s = sizes.load(db, me, user)
     assert s.values["chest"].value == 104 and s.values["chest"].source == "Sylwetka"
+    assert s.values["calf"].value == 39  # measured the same way in both
+    assert "shoulders" not in s.values  # Sylwetka's is a girth, Wymiary's the width across the back
     assert "waga 78,4 kg" in s.copy_text()
 
     other = User(email="ola@example.com", name="Ola", password_hash=hash_password("tajnehaslo2"))

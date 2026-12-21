@@ -7,7 +7,7 @@ Weight: a weigh-in when you like (morning, after the toilet, before eating). A s
 (water, salt, carbs, creatine), so what counts is the average of the last 7 days. A gentle push comes in the
 morning only after `weigh_gap_days` without a weigh-in, and only for someone who has started weighing.
 
-Measurement ("pomiar", every `check_every_days`): chest / arm / waist / thigh in cm and three photos – front,
+Measurement ("pomiar", every `check_every_days`): the circumferences in SITES (cm, each optional) and three photos – front,
 side, back. Photos are re-encoded on upload (JPEG, at most PHOTO_PX, no EXIF at all – no place, no phone,
 no time) with a small WebP preview next to them in uploads/body/<user id>/.
 
@@ -39,10 +39,15 @@ AVG_DAYS = 7
 CHANGE_DAYS = 28  # "↑ 0,8 kg w 4 tygodnie"
 POSES = [("front", "Przód"), ("side", "Bok"), ("back", "Tył")]
 SITES = [
+    ("shoulders", "Barki", "obwód przez najszerszy punkt barków, ręce luźno, po spokojnym wydechu"),
     ("chest", "Klatka", "na wysokości sutków, po spokojnym wydechu"),
     ("arm", "Ramię", "najszersze miejsce, napięte"),
+    ("forearm", "Przedramię", "najszersze miejsce tuż pod łokciem, ręka luźno"),
     ("waist", "Talia", "na wysokości pępka, brzuch rozluźniony"),
+    ("hips", "Biodra", "najszersze miejsce pośladków, stopy razem"),
     ("thigh", "Udo", "najszersze miejsce, stojąc"),
+    ("calf", "Łydka", "najszersze miejsce, stojąc, ciężar na obu nogach"),
+    ("neck", "Szyja", "tuż pod jabłkiem Adama, taśma poziomo"),
 ]
 SITE_KEYS = [k for k, _, _ in SITES]
 CHECK_EVERY_CHOICES = (14, 21, 28)

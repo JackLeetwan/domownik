@@ -74,6 +74,16 @@ def test_chart(db, user):
     assert body.chart(entries[:1], None, T - timedelta(days=90), T) is None
 
 
+def test_check_keeps_every_site(db, user):
+    sizes = {k: 30.0 + i for i, k in enumerate(body.SITE_KEYS)}
+    c = body.save_check(db, user, None, T, sizes, {}, set())
+    db.commit()
+    db.refresh(c)
+    assert {k: getattr(c, k) for k in body.SITE_KEYS} == sizes
+    assert {"shoulders", "forearm", "calf", "neck", "hips"} <= set(body.SITE_KEYS)
+    assert body.changes([c])[0][0] == "Barki"
+
+
 def test_check_with_photos_is_clean_and_private(db, user):
     c = body.save_check(db, user, None, T, {"waist": 80.5, "arm": 36.0}, {"front": ("a.jpg", _jpeg())}, set())
     db.commit()

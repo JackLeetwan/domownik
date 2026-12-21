@@ -140,7 +140,8 @@ GUIDE: dict[str, tuple[str, tuple[str, ...]]] = {
 }  # fmt: skip
 KEYS = tuple(k for k, *_ in FIELDS)
 LABELS = {k: lbl for k, lbl, *_ in FIELDS}
-FROM_BODY_CHECK = ("chest", "waist")  # what 💪 Sylwetka measures too
+# what 💪 Sylwetka measures the same way (its arm is flexed, its shoulders a girth, its neck without the collar's slack)
+FROM_BODY_CHECK = ("chest", "waist", "hips", "forearm", "thigh", "calf")
 
 WHAT = (
     "Koszulka", "Koszula", "Bluza", "Sweter", "Kurtka", "Płaszcz", "Spodnie", "Jeansy", "Szorty", "Dresy",
