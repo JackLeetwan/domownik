@@ -1533,6 +1533,7 @@ details.bud-edit > summary, details.bud-add > summary { font-size: 0.85rem; colo
 
 /* photos on a note */
 .note-photos { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0; }
+.note-photos[hidden] { display: none; }
 .note-photo { position: relative; margin: 0; }
 .note-photo img { display: block; width: 4.5rem; height: 4.5rem; object-fit: cover; border-radius: 6px; }
 .note-photo .doc-thumb-kind { display: flex; align-items: center; justify-content: center; width: 4.5rem; height: 4.5rem; border-radius: 6px; font-size: 0.7rem; text-align: center; background: color-mix(in srgb, var(--pico-color) 8%, transparent); }

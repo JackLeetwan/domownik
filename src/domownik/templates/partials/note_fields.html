@@ -9,9 +9,10 @@
 <button type="button" class="mic secondary outline" data-dictate="textarea[name=body]" data-dictate-list="" hidden title="Dyktuj" aria-label="Dyktuj głosem">🎤</button>
 {% if not n %}<label class="note-as-list"><input type="checkbox" name="as_list" role="switch"> ☑ Lista do odhaczania</label>
 <details class="todo-add-more note-more">
-  <summary>Więcej opcji <small class="muted">(zdjęcie, kolor, kategoria, ważna do, przypięta)</small></summary>
-{% endif %}<label class="note-photo-pick">📷 Zdjęcia <small class="muted">(paragon, plan lekcji, kod do furtki…)</small>
-  <input type="file" name="files" multiple accept="image/*,.heic"></label>
+  <summary>Więcej opcji <small class="muted">(zdjęcia, kolor, kategoria, ważna do, przypięta)</small></summary>
+{% endif %}<label class="note-photo-pick">📷 Zdjęcia <small class="muted">(można kilka – kolejne wybrane dochodzą do poprzednich)</small>
+  <input type="file" name="files" multiple accept="image/*,.heic" data-photo-add></label>
+<div class="note-photos" data-photo-list hidden></div>
 <fieldset class="note-colors">
   <legend>Kolor</legend>
   <label title="Wg kategorii"><input type="radio" name="color" value="" {% if not (n and n.color) %}checked{% endif %} aria-label="Wg kategorii"><span class="sw c-auto"></span></label>

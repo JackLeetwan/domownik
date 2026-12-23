@@ -1723,6 +1723,52 @@
     out.textContent = names.length ? `Wybrano (${names.length}): ${names.join(", ")}` : out.dataset.hint;
     out.classList.toggle("muted", !names.length);
   });
+  // a photo field that collects: picking again (one shot after another from the camera) adds to the photos already
+  // picked – the browser alone would replace them; each has a thumbnail with ✕ until the form is saved
+  const picked = new WeakMap(); // input -> [File]
+  const samePhoto = (a, b) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
+  function showPicked(input, files) {
+    picked.set(input, files);
+    const dt = new DataTransfer();
+    files.forEach((f) => dt.items.add(f));
+    input.files = dt.files;
+    const box = input.closest("form").querySelector("[data-photo-list]");
+    if (!box) return;
+    box.querySelectorAll("img").forEach((i) => URL.revokeObjectURL(i.src));
+    box.replaceChildren(...files.map((f, idx) => {
+      const fig = document.createElement("figure");
+      fig.className = "note-photo";
+      const img = document.createElement("img");
+      img.alt = f.name;
+      img.onerror = () => { // HEIC: no preview in most browsers
+        const kind = document.createElement("span");
+        kind.className = "doc-thumb-kind";
+        kind.textContent = `📷 ${f.name.slice(0, 14)}`;
+        img.replaceWith(kind);
+      };
+      img.src = URL.createObjectURL(f);
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "note-photo-del";
+      del.textContent = "✕";
+      del.title = "Usuń zdjęcie";
+      del.setAttribute("aria-label", `Usuń zdjęcie ${f.name}`);
+      del.onclick = () => showPicked(input, files.filter((_, i) => i !== idx));
+      fig.append(img, del);
+      return fig;
+    }));
+    box.hidden = !files.length;
+  }
+  document.addEventListener("change", (e) => {
+    const input = e.target;
+    if (!input.matches || !input.matches("input[type=file][data-photo-add]")) return;
+    const files = [...(picked.get(input) || [])];
+    Array.from(input.files).forEach((f) => { if (!files.some((o) => samePhoto(o, f))) files.push(f); });
+    showPicked(input, files);
+  });
+  document.addEventListener("reset", (e) => {
+    e.target.querySelectorAll("input[type=file][data-photo-add]").forEach((i) => showPicked(i, []));
+  });
   document.addEventListener("click", (e) => {
     const btn = e.target.closest && e.target.closest("[data-doc-more]");
     if (!btn) return;

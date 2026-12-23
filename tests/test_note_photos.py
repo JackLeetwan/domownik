@@ -61,6 +61,17 @@ def test_add_with_photo_only_card_and_delete(auth_client, db):
     assert db.query(Attachment).count() == 0 and not other_path.exists()
 
 
+def test_several_photos_at_once(auth_client, db):
+    page = auth_client.get("/notatki").text
+    # app.js collects one pick after another in this field (without it each pick replaces the last)
+    assert "data-photo-add" in page and "data-photo-list" in page
+    names = ["a.jpg", "b.jpg", "c.jpg"]
+    auth_client.post(
+        "/notatki", data={"title": "Plan"}, files=[("files", (name, _jpeg(), "image/jpeg")) for name in names]
+    )
+    assert [a.original_name for a in db.query(BoardNote).one().photos] == names
+
+
 def test_bad_file_saves_nothing(auth_client, db):
     r = auth_client.post(
         "/notatki", data={"body": "Kod do furtki"}, files={"files": ("x.jpg", b"not an image at all", "image/jpeg")}
