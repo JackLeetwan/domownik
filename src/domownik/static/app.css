@@ -385,6 +385,21 @@ button.danger { color: var(--pico-del-color, #c62828); }
 .shop-del:hover, .shop-del:focus-visible { color: var(--pico-del-color, #c62828); background: color-mix(in srgb, var(--pico-del-color, #c62828) 12%, transparent); }
 .shop-undo { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin: 0.5rem 0; padding: 0.5rem 0.75rem; border-radius: 10px; background: var(--dm-tile-bg); border: 1px solid var(--dm-tile-border); }
 .shop-undo button { margin: 0; }
+/* temporary baskets per shop; rows are dragged between them by the grip */
+.shop-basket { margin: 0.75rem 0; padding: 0.25rem 0.6rem 0.4rem; border: 1px solid var(--dm-tile-border); border-radius: 12px; background: var(--dm-tile-bg); }
+.shop-basket > .shop-section { display: flex; align-items: center; gap: 0.4rem; margin: 0; color: inherit; }
+.shop-basket .shop-row:last-child { border-bottom: 0; }
+.shop-basket-empty { display: none; margin: 0; padding: 0.4rem 0.25rem; }
+.shop-list:empty + .shop-basket-empty { display: block; }
+.shop-nobasket { border-radius: 12px; }
+.shop-grip { flex: none; align-self: center; width: 2rem; height: 2.5rem; margin: 0 -0.5rem 0 -0.4rem; display: inline-flex; align-items: center; justify-content: center; font-size: 1.3rem; color: var(--pico-muted-color); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.shop-dragging { opacity: 0.35; }
+.shop-ghost { position: fixed; z-index: 1000; margin: 0; pointer-events: none; border: 1px solid var(--pico-primary); border-radius: 10px; background: var(--pico-background-color); box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
+.shop-over { outline: 2px dashed var(--pico-primary); outline-offset: 2px; background: color-mix(in srgb, var(--pico-primary) 10%, transparent); }
+.shop-basket-add { margin-top: 1rem; }
+.shop-basket-add > summary[role=button] { width: auto; display: inline-block; }
+.shop-ideas { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem; }
+.shop-ideas form, .shop-ideas button { margin: 0; width: auto; }
 .shop-finish { margin-top: 1rem; }
 .shop-finish > summary[role=button] { width: auto; display: inline-block; }
 .empty-list { padding: 1rem 0; }

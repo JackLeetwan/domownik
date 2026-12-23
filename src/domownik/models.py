@@ -550,6 +550,16 @@ class LoyaltyCard(Base):
         return sum(ord(ch) * (i + 1) for i, ch in enumerate(self.name.lower())) * 47 % 360
 
 
+class ShoppingBasket(Base):
+    """A temporary basket of the shopping list: what to buy in one shop (Lidl, Rossmann…). Gone once it is bought."""
+
+    __tablename__ = "shopping_basket"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(40))
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
 class ShoppingItem(Base):
     """One position on the shared shopping list: open → in cart (checked_at) → bought (bought_on)."""
 
@@ -561,12 +571,14 @@ class ShoppingItem(Base):
     section: Mapped[str] = mapped_column(String(30), default="inne")
     note: Mapped[str | None] = mapped_column(String(200))
     item_id: Mapped[int | None] = mapped_column(ForeignKey("item.id", ondelete="SET NULL"))
+    basket_id: Mapped[int | None] = mapped_column(ForeignKey("shopping_basket.id", ondelete="SET NULL"))
     checked_at: Mapped[datetime | None] = mapped_column(DateTime)
     bought_on: Mapped[date | None] = mapped_column(Date, index=True)
     added_by_id: Mapped[int | None] = mapped_column(ForeignKey("user.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     item: Mapped[Item | None] = relationship()
+    basket: Mapped[ShoppingBasket | None] = relationship()
     added_by: Mapped[User | None] = relationship()
 
 

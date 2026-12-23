@@ -1,7 +1,7 @@
 {# refreshed every 10 s (other person's changes), but never while you edit or type here #}
 <div id="shopping-list"
      hx-get="/zakupy/lista" hx-swap="outerHTML"
-     hx-trigger="every 10s [!document.querySelector('#shopping-list details[open], #shopping-list .shop-undo') && !document.getElementById('shopping-list').contains(document.activeElement)], visibilitychange[document.visibilityState === 'visible'] from:document">
+     hx-trigger="every 10s [!document.querySelector('#shopping-list details[open], #shopping-list .shop-undo, .shop-ghost') && !document.getElementById('shopping-list').contains(document.activeElement)], visibilitychange[document.visibilityState === 'visible'] from:document">
   {% if removed %}
   <form class="shop-undo" hx-post="/zakupy/przywroc" hx-target="#shopping-list" hx-swap="outerHTML" role="status">
     <input type="hidden" name="csrf" value="{{ csrf }}">
@@ -10,14 +10,42 @@
     <button type="submit" class="small outline">↶ Cofnij</button>
   </form>
   {% endif %}
-  {% if not groups and not cart %}
+  {% if not groups and not cart and not baskets %}
   <p class="muted empty-list">Lista jest pusta. 🎉</p>
   {% endif %}
 
-  {% for key, label, rows in groups %}
-  <h3 class="shop-section">{{ label }}</h3>
-  <ul class="shop-list">{% for s in rows %}{% include "partials/shopping_row.html" %}{% endfor %}</ul>
+  {# temporary baskets per shop: rows are dragged between [data-basket] zones by ⠿ (app.js) #}
+  {% for b, rows in baskets %}
+  <section class="shop-basket" data-basket="{{ b.id }}">
+    <h3 class="shop-section">🛍 {{ b.name }} <small class="muted">({{ rows|length }})</small>
+      <button type="button" class="shop-del" hx-post="/zakupy/koszyki/{{ b.id }}/delete" hx-target="#shopping-list" hx-swap="outerHTML"
+              title="Usuń koszyk (pozycje zostają na liście)" aria-label="Usuń koszyk {{ b.name }}, pozycje zostają na liście">✕</button></h3>
+    <ul class="shop-list">{% for s in rows %}{% include "partials/shopping_row.html" %}{% endfor %}</ul>
+    <p class="shop-basket-empty muted"><small>Przeciągnij tu pozycję za ⠿</small></p>
+  </section>
   {% endfor %}
+  <div class="shop-nobasket" data-basket="0">
+    {% if baskets %}<h3 class="shop-section shop-nobasket-head">📋 Bez koszyka</h3>{% endif %}
+    {% for key, label, rows in groups %}
+    <h3 class="shop-section">{{ label }}</h3>
+    <ul class="shop-list">{% for s in rows %}{% include "partials/shopping_row.html" %}{% endfor %}</ul>
+    {% endfor %}
+    {% if baskets and not groups %}<ul class="shop-list"></ul>
+    <p class="shop-basket-empty muted"><small>Wszystko jest rozdzielone.</small></p>{% endif %}
+  </div>
+
+  <details class="shop-basket-add">
+    <summary role="button" class="outline secondary">＋ Koszyk sklepu</summary>
+    <p class="muted"><small>Podziel listę na sklepy: dodaj koszyk i przeciągnij do niego pozycje palcem za ⠿. Koszyk zniknie sam po zakończeniu zakupów.</small></p>
+    <div class="shop-ideas">{% for name in shop_ideas %}<form hx-post="/zakupy/koszyki" hx-target="#shopping-list" hx-swap="outerHTML"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit" name="name" value="{{ name }}" class="small outline">{{ name }}</button></form>{% endfor %}</div>
+    <form hx-post="/zakupy/koszyki" hx-target="#shopping-list" hx-swap="outerHTML">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <div role="group">
+        <input name="name" maxlength="40" required autocomplete="off" placeholder="inny sklep" aria-label="Nazwa koszyka">
+        <button type="submit">Dodaj</button>
+      </div>
+    </form>
+  </details>
 
   {% if cart %}
   <h3 class="shop-section">🧺 W koszyku <small class="muted">({{ cart|length }})</small></h3>
@@ -30,7 +58,7 @@
       <p class="muted"><small>Pozycje z koszyka znikną z listy (zostaną w podpowiedziach). Kwota z paragonu trafi do budżetu jako wydatek „Jedzenie”.</small></p>
       <div class="grid">
         <label>Kwota z paragonu (zł)<input name="amount" inputmode="decimal" pattern="[0-9 ]*([.,][0-9]{1,2})?" title="Kwota w złotych, np. 54,90" placeholder="opcjonalnie"></label>
-        <label>Sklep<input name="shop" placeholder="opcjonalnie, np. Biedronka"></label>
+        <label>Sklep<input name="shop" value="{{ cart_shop or '' }}" placeholder="opcjonalnie, np. Biedronka"></label>
       </div>
       <label><input type="checkbox" name="to_pantry" role="switch"> 🥫 Kupione do spiżarni <small class="muted">(daty ważności dopiszesz w Kuchni)</small></label>
       <button type="submit">Zakończ</button>

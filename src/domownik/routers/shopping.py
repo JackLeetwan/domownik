@@ -16,12 +16,13 @@ from domownik.db import get_db
 from domownik.domain.grocery_names import key as name_key
 from domownik.domain.money import parse_pln
 from domownik.domain.shopping import SECTIONS, add_qty, guess_section, parse_entry
-from domownik.models import Item, ShoppingItem, Transaction, User
+from domownik.models import Item, LoyaltyCard, ShoppingBasket, ShoppingItem, Transaction, User
 from domownik.security import current_user, verify_csrf
 from domownik.web import is_quick, quick_saved, render
 
 router = APIRouter(prefix="/zakupy")
 LIST_TARGET = "shopping-list"
+COMMON_SHOPS = ("Lidl", "Biedronka", "Rossmann", "Inne")  # offered for a new basket after the shops of the cards
 
 
 def open_items(db: Session) -> list[ShoppingItem]:
@@ -36,6 +37,22 @@ def grouped(items: list[ShoppingItem]) -> list[tuple[str, str, list[ShoppingItem
         if rows:
             out.append((key, label, rows))
     return out
+
+
+def baskets(db: Session) -> list[ShoppingBasket]:
+    return list(db.scalars(select(ShoppingBasket).order_by(ShoppingBasket.id)))
+
+
+def _shop_ideas(db: Session, taken: list[ShoppingBasket], limit: int = 6) -> list[str]:
+    """Shops offered with one tap for a new basket: the usual ones and those with a loyalty card."""
+    seen = {b.name.lower() for b in taken}
+    out = []
+    cards = db.scalars(select(LoyaltyCard.name).order_by(LoyaltyCard.used_at.desc(), LoyaltyCard.id))
+    for name in (*COMMON_SHOPS, *cards):
+        if name.lower() not in seen:
+            seen.add(name.lower())
+            out.append(name)
+    return out[:limit]
 
 
 def suggestions(db: Session, limit: int = 300) -> list[str]:
@@ -107,9 +124,19 @@ def add_entries(
 
 def _context(db: Session, user: User) -> dict:
     items = open_items(db)
+    shops = baskets(db)
+    order = {key: n for n, key in enumerate(SECTIONS)}  # in a basket: the walking order, without headings
+    in_basket: dict[int, list[ShoppingItem]] = {b.id: [] for b in shops}
+    for i in sorted(items, key=lambda i: (order.get(i.section, len(order)), i.id)):
+        if i.checked_at is None and i.basket_id in in_basket:
+            in_basket[i.basket_id].append(i)
+    cart_shops = {i.basket.name if i.basket else None for i in items if i.checked_at}
     return {
         "user": user,
-        "groups": grouped(items),
+        "baskets": [(b, in_basket[b.id]) for b in shops],
+        "shop_ideas": _shop_ideas(db, shops),
+        "cart_shop": next(iter(cart_shops)) if len(cart_shops) == 1 else None,
+        "groups": grouped([i for i in items if i.basket_id not in in_basket]),
         "cart": sorted((i for i in items if i.checked_at), key=lambda i: i.checked_at, reverse=True),
         "open_count": sum(1 for i in items if i.checked_at is None),
         "sections": SECTIONS,
@@ -179,6 +206,37 @@ async def check(request: Request, sid: int, db: Session = Depends(get_db), user:
     return _respond(request, db, user)
 
 
+@router.post("/koszyki", dependencies=[Depends(verify_csrf)])
+async def add_basket(request: Request, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """A new basket (one of the same name is not doubled)."""
+    form = await request.form()
+    name = " ".join(str(form.get("name") or "").split())[:40]
+    if name and name.lower() not in {b.name.lower() for b in baskets(db)}:
+        db.add(ShoppingBasket(name=name))
+        db.commit()
+    return _respond(request, db, user)
+
+
+@router.post("/koszyki/{bid}/delete", dependencies=[Depends(verify_csrf)])
+def delete_basket(request: Request, bid: int, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """The basket goes, what was in it stays on the list (without a basket)."""
+    b = db.get(ShoppingBasket, bid)
+    if b is not None:
+        db.delete(b)
+        db.commit()
+        db.expire_all()  # basket_id of its positions is cleared by the database
+    return _respond(request, db, user)
+
+
+@router.post("/{sid}/koszyk", dependencies=[Depends(verify_csrf)])
+def move(request: Request, sid: int, to: int, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Dragged into another basket; ?to=0 – out of any. A basket removed meanwhile (the other person) = none."""
+    s = _get(db, sid)
+    s.basket_id = to if to and db.get(ShoppingBasket, to) else None
+    db.commit()
+    return _respond(request, db, user)
+
+
 @router.post("/{sid}/edit", dependencies=[Depends(verify_csrf)])
 async def edit(request: Request, sid: int, db: Session = Depends(get_db), user: User = Depends(current_user)):
     s = _get(db, sid)
@@ -188,6 +246,9 @@ async def edit(request: Request, sid: int, db: Session = Depends(get_db), user: 
     s.note = str(form.get("note") or "").strip()[:200] or None
     if form.get("section") in SECTIONS:
         s.section = form["section"]
+    if "basket" in form:
+        raw = str(form["basket"])
+        s.basket_id = int(raw) if raw.isdigit() and db.get(ShoppingBasket, int(raw)) else None
     db.commit()
     return _respond(request, db, user)
 
@@ -212,6 +273,7 @@ def delete(request: Request, sid: int, db: Session = Depends(get_db), user: User
         "section": s.section or "",
         "note": s.note or "",
         "item_id": s.item_id or "",
+        "basket_id": s.basket_id or "",
         "added_by_id": s.added_by_id or "",
     }
     db.delete(s)
@@ -242,6 +304,7 @@ async def restore(request: Request, db: Session = Depends(get_db), user: User = 
                 section=section if section in SECTIONS else _section_for(db, name),
                 note=str(form.get("note") or "").strip()[:200] or None,
                 item_id=_id("item_id", Item),
+                basket_id=_id("basket_id", ShoppingBasket),
                 added_by_id=_id("added_by_id", User) or user.id,
             )
         )
@@ -257,6 +320,9 @@ async def finish(request: Request, db: Session = Depends(get_db), user: User = D
     bought = [i for i in open_items(db) if i.checked_at]
     for i in bought:
         i.bought_on = t
+    left = {i.basket_id for i in open_items(db)}  # the shop is done: its basket goes, unless something is left in it
+    for bid in {i.basket_id for i in bought if i.basket_id} - left:
+        db.delete(db.get(ShoppingBasket, bid))
     from domownik.supplements import bought_on_list
 
     bought_on_list(db, bought)  # 💊 put there for running out → the pack is in stock again

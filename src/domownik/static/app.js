@@ -267,6 +267,18 @@
     btn.setAttribute("hx-post", `/zakupy/${id}/check?to=${to === 1 ? 0 : 1}`);
     if (typeof htmx !== "undefined") htmx.process(btn);
   }
+  function paintMove(id, to) {
+    const li = rowOf(id);
+    const zone = document.querySelector(`#shopping-list [data-basket="${to}"]`);
+    if (!li || !zone || li.closest("[data-basket]") === zone) return;
+    let ul = [...zone.querySelectorAll(".shop-list")].pop();
+    if (!ul) {
+      ul = document.createElement("ul");
+      ul.className = "shop-list";
+      zone.appendChild(ul);
+    }
+    ul.appendChild(li);
+  }
   function paintPending() {
     const list = document.getElementById("shopping-list");
     if (!list) return;
@@ -274,6 +286,7 @@
     const adds = [];
     loadQ().forEach((op) => {
       if (op.op === "check") paintCheck(op.id, op.to);
+      else if (op.op === "move") paintMove(op.id, op.to);
       else if (op.op === "del") { const li = rowOf(op.id); if (li) li.remove(); }
       else if (op.op === "qty") { const inp = rowOf(op.id)?.querySelector(".shop-row-qty"); if (inp) inp.value = op.qty; }
       else if (op.op === "add") adds.push(op.qty ? `${op.text} (${op.qty})` : op.text);
@@ -299,6 +312,8 @@
     if (m) return { op: "check", id: +m[1], to: +m[2] };
     m = path.match(/^\/zakupy\/(\d+)\/delete$/);
     if (m) return { op: "del", id: +m[1] };
+    m = path.match(/^\/zakupy\/(\d+)\/koszyk\?to=(\d+)$/);
+    if (m) return { op: "move", id: +m[1], to: +m[2] };
     m = path.match(/^\/zakupy\/(\d+)\/qty$/);
     if (m && cfg.elt && "value" in cfg.elt) return { op: "qty", id: +m[1], qty: cfg.elt.value.trim() };
     if (path === "/zakupy" && cfg.elt && cfg.elt.matches && cfg.elt.matches("form.shop-add")) {
@@ -312,6 +327,7 @@
     let q = loadQ();
     if (op.op === "check" || op.op === "del") q = q.filter((o) => !(o.id === op.id && o.op === "check"));
     if (op.op === "qty" || op.op === "del") q = q.filter((o) => !(o.id === op.id && o.op === "qty"));
+    if (op.op === "move" || op.op === "del") q = q.filter((o) => !(o.id === op.id && o.op === "move"));
     q.push(op);
     saveQ(q);
     if (op.op === "add" && elt && elt.reset) elt.reset();
@@ -340,6 +356,7 @@
         const op = q[0];
         const url = op.op === "check" ? `/zakupy/${op.id}/check?to=${op.to}`
           : op.op === "del" ? `/zakupy/${op.id}/delete`
+          : op.op === "move" ? `/zakupy/${op.id}/koszyk?to=${op.to}`
           : op.op === "qty" ? `/zakupy/${op.id}/qty` : "/zakupy";
         const body = new URLSearchParams({ csrf: csrf() });
         if (op.op === "add") body.set("text", op.text);
@@ -443,6 +460,74 @@
   document.addEventListener("htmx:afterSwap", () => {
     const undo = document.querySelector("#shopping-list .shop-undo");
     if (undo) setTimeout(() => undo.remove(), 8000);
+  });
+
+  // ------------------------------------------------------------------ shopping: drag a row between baskets
+  // by the grip ⠿ (finger or mouse – pointer events; touch-action: none on the grip keeps the page still).
+  // Near the edge of the screen the page scrolls by itself. The basket is also a field in the row's form.
+  let shopDrag = null;
+  const EDGE = 90; // px – more than the bottom bar
+  function shopAim() {
+    const d = shopDrag;
+    d.ghost.style.top = `${d.y - d.dy}px`;
+    d.ghost.style.left = `${d.x - d.dx}px`;
+    const under = document.elementFromPoint(d.x, d.y);
+    const zone = under && under.closest("#shopping-list [data-basket]");
+    if (zone === d.zone) return;
+    if (d.zone) d.zone.classList.remove("shop-over");
+    d.zone = zone;
+    if (zone && zone !== d.home) zone.classList.add("shop-over");
+  }
+  function shopScroll() {
+    const d = shopDrag;
+    if (!d) return;
+    const up = EDGE - d.y;
+    const down = d.y - (window.innerHeight - EDGE);
+    const step = up > 0 ? -up : down > 0 ? down : 0;
+    if (step) { window.scrollBy({ top: Math.max(-14, Math.min(14, step / 5)), behavior: "instant" }); shopAim(); }
+    d.raf = requestAnimationFrame(shopScroll);
+  }
+  document.addEventListener("pointerdown", (e) => {
+    const grip = e.target.closest && e.target.closest("#shopping-list [data-grip]");
+    if (!grip || shopDrag || e.button) return;
+    e.preventDefault();
+    const li = grip.closest("li");
+    const box = li.getBoundingClientRect();
+    const ghost = li.cloneNode(true);
+    ghost.querySelectorAll("details").forEach((el) => { el.open = false; });
+    ghost.classList.add("shop-ghost");
+    ghost.style.width = `${box.width}px`;
+    document.body.appendChild(ghost);
+    li.classList.add("shop-dragging");
+    shopDrag = { id: grip.dataset.grip, pointer: e.pointerId, li, ghost, home: li.closest("[data-basket]"), zone: null,
+      x: e.clientX, y: e.clientY, dx: e.clientX - box.left, dy: e.clientY - box.top };
+    shopAim();
+    shopDrag.raf = requestAnimationFrame(shopScroll);
+  });
+  document.addEventListener("pointermove", (e) => {
+    if (!shopDrag || e.pointerId !== shopDrag.pointer) return;
+    shopDrag.x = e.clientX;
+    shopDrag.y = e.clientY;
+    shopAim();
+  });
+  function endShopDrag(e) {
+    const d = shopDrag;
+    if (!d || e.pointerId !== d.pointer) return;
+    shopDrag = null;
+    cancelAnimationFrame(d.raf);
+    d.ghost.remove();
+    d.li.classList.remove("shop-dragging");
+    if (d.zone) d.zone.classList.remove("shop-over");
+    if (e.type !== "pointerup" || !d.zone || d.zone === d.home) return;
+    const to = d.zone.dataset.basket;
+    paintMove(d.id, to); // at once; the answer puts it in its place in the walking order
+    htmx.ajax("POST", `/zakupy/${d.id}/koszyk?to=${to}`, { target: "#shopping-list", swap: "outerHTML" });
+  }
+  document.addEventListener("pointerup", endShopDrag);
+  document.addEventListener("pointercancel", endShopDrag);
+  // a refresh that was already on its way must not pull the list from under the finger
+  document.addEventListener("htmx:beforeSwap", (e) => {
+    if (shopDrag && e.detail.target && e.detail.target.id === "shopping-list") e.detail.shouldSwap = false;
   });
 
   // ------------------------------------------------------------------ notes: filter cards as you type

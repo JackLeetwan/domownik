@@ -158,6 +158,10 @@ Dziecko: na stronie dziecka „💉 Szczepienia i bilanse” – z daty urodzeni
 (PSO) i bilansów zdrowia; zaznaczone stają się jednorazowymi zadaniami „Zdrowie” (przypomnienie 2 tygodnie
 wcześniej).
 
+Listę zakupów można podzielić na tymczasowe koszyki sklepów („＋ Koszyk sklepu”: Lidl, Rossmann…) – pozycje
+przeciąga się między nimi palcem za ⠿ (albo pole „Koszyk” w pozycji). „Zakończ zakupy” usuwa koszyk, w którym
+nic już nie zostało do kupienia; ✕ usuwa sam koszyk, pozycje zostają na liście.
+
 Lista zakupów działa **offline**: service worker trzyma ostatnią wersję `/zakupy`, odhaczenia i dopisane
 pozycje bez sieci czekają w telefonie i wysyłają się, gdy wróci zasięg (bez sieci każda strona otwiera
 listę zakupów).

@@ -1,7 +1,7 @@
 from sqlalchemy import select
 
 from domownik.config import today
-from domownik.models import ShoppingItem, Transaction
+from domownik.models import ShoppingBasket, ShoppingItem, Transaction
 
 HX = {"HX-Request": "true", "HX-Target": "shopping-list"}
 
@@ -170,3 +170,66 @@ def test_polish_first_letter_dedups(auth_client, db):
     auth_client.post("/zakupy", data={"text": "śmietana"}, headers={"HX-Request": "true"})
     auth_client.post("/zakupy", data={"text": "Śmietana"}, headers={"HX-Request": "true"})
     assert len(db.scalars(select(ShoppingItem)).all()) == 1
+
+
+def _baskets(db):
+    db.expire_all()
+    return {b.name: b for b in db.scalars(select(ShoppingBasket))}
+
+
+def test_move_between_baskets(auth_client, db):
+    auth_client.post("/zakupy", data={"text": "szampon, mleko"}, headers=HX)
+    page = auth_client.get("/zakupy").text
+    assert "data-grip" not in page and "Bez koszyka" not in page  # no baskets – the list as always
+    for name in ("Rossmann", " Lidl ", "lidl"):
+        r = auth_client.post("/zakupy/koszyki", data={"name": name}, headers=HX)
+    shops = _baskets(db)
+    assert set(shops) == {"Rossmann", "Lidl"} and "Bez koszyka" in r.text
+    sid = _items(db)["Szampon"].id
+    assert f'data-grip="{sid}"' in r.text
+    rossmann, lidl = shops["Rossmann"].id, shops["Lidl"].id
+    r = auth_client.post(f"/zakupy/{sid}/koszyk?to={rossmann}", headers=HX)
+    assert r.status_code == 200 and f'data-basket="{rossmann}"' in r.text
+    assert _items(db)["Szampon"].basket_id == rossmann
+    auth_client.post(f"/zakupy/{sid}/koszyk?to={lidl}", headers=HX)
+    assert _items(db)["Szampon"].basket_id == lidl
+    auth_client.post(f"/zakupy/{sid}/koszyk?to=0", headers=HX)
+    assert _items(db)["Szampon"].basket_id is None
+    # without dragging: the field in the form; a form without the field leaves the basket alone
+    auth_client.post(f"/zakupy/{sid}/edit", data={"name": "Szampon", "basket": str(lidl)}, headers=HX)
+    auth_client.post(f"/zakupy/{sid}/edit", data={"name": "Szampon"}, headers=HX)
+    assert _items(db)["Szampon"].basket_id == lidl
+    # removing the basket keeps the position; a late move into it (offline queue) = no basket
+    r = auth_client.post(f"/zakupy/koszyki/{lidl}/delete", headers=HX)
+    assert "Szampon" in r.text and _items(db)["Szampon"].basket_id is None
+    r = auth_client.post(f"/zakupy/{sid}/koszyk?to={lidl}", headers=HX)
+    assert r.status_code == 200 and _items(db)["Szampon"].basket_id is None
+
+
+def test_basket_goes_when_its_shopping_is_done(auth_client, db):
+    auth_client.post("/zakupy", data={"text": "szampon, mydło, mleko"}, headers=HX)
+    for name in ("Rossmann", "Lidl"):
+        auth_client.post("/zakupy/koszyki", data={"name": name}, headers=HX)
+    rossmann = _baskets(db)["Rossmann"].id
+    ids = {n: s.id for n, s in _items(db).items()}
+    for n in ("Szampon", "Mydło"):
+        auth_client.post(f"/zakupy/{ids[n]}/koszyk?to={rossmann}", headers=HX)
+    r = auth_client.post(f"/zakupy/{ids['Szampon']}/check?to=1", headers=HX)
+    assert 'name="shop" value="Rossmann"' in r.text  # the shop of the receipt is known
+    auth_client.post("/zakupy/zakoncz", data={})
+    assert set(_baskets(db)) == {"Rossmann", "Lidl"}  # soap is still to buy there
+    auth_client.post(f"/zakupy/{ids['Mydło']}/check?to=1", headers=HX)
+    auth_client.post("/zakupy/zakoncz", data={})
+    assert set(_baskets(db)) == {"Lidl"}  # not started yet – stays
+    assert _items(db)["Mydło"].bought_on == today() and _items(db)["Mleko"].bought_on is None
+
+
+def test_undo_returns_to_the_basket(auth_client, db):
+    auth_client.post("/zakupy", data={"text": "mleko"}, headers=HX)
+    auth_client.post("/zakupy/koszyki", data={"name": "Lidl"}, headers=HX)
+    bid, sid = _baskets(db)["Lidl"].id, _items(db)["Mleko"].id
+    auth_client.post(f"/zakupy/{sid}/koszyk?to={bid}", headers=HX)
+    r = auth_client.post(f"/zakupy/{sid}/delete", headers=HX)
+    assert f'name="basket_id" value="{bid}"' in r.text
+    auth_client.post("/zakupy/przywroc", data={"name": "Mleko", "basket_id": str(bid)}, headers=HX)
+    assert _items(db)["Mleko"].basket_id == bid
