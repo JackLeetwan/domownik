@@ -583,6 +583,52 @@
     if (first) { first.checked = true; first.dispatchEvent(new Event("change", { bubbles: true })); }
   });
 
+  // ------------------------------------------------------------------ what is missing in a form
+  // The browser's own bubble does not show on a field it cannot focus (a chip's hidden radio, anything in a
+  // folded <details>) – the button then seems dead. So the message is written at the field, and the first is scrolled to.
+  let invalidFirst = null;
+  const fieldBox = (f) => f.closest("[data-ip]") || f.closest("label");
+  function invalidText(f) {
+    if (f.closest("[data-ip]")) return "Wybierz jedną z pozycji.";
+    if (f.validity.valueMissing) return "Uzupełnij to pole.";
+    if (f.validity.patternMismatch && f.title) return f.title;
+    return f.validationMessage;
+  }
+  document.addEventListener("invalid", (e) => {
+    const f = e.target;
+    const box = fieldBox(f);
+    if (!box) return; // a bare field in a one-line form: the bubble works there
+    e.preventDefault();
+    for (let d = f.closest("details"); d; d = d.parentElement.closest("details")) {
+      if (!d.matches(".ip-more")) d.open = true;
+    }
+    let msg = box.querySelector(".field-error");
+    if (!msg) {
+      msg = document.createElement("small");
+      msg.className = "field-error";
+      msg.setAttribute("role", "alert");
+      const legend = box.matches("[data-ip]") && box.querySelector("legend");
+      if (legend) legend.after(msg); else box.append(msg);
+    }
+    msg.textContent = invalidText(f);
+    if (!box.matches("[data-ip]")) f.setAttribute("aria-invalid", "true");
+    if (invalidFirst) return;
+    invalidFirst = f;
+    setTimeout(() => {
+      invalidFirst = null;
+      f.focus({ preventScroll: true });
+      box.scrollIntoView({ block: box.matches("[data-ip]") ? "start" : "center", behavior: "smooth" });
+    });
+  }, true);
+  ["input", "change"].forEach((type) => document.addEventListener(type, (e) => {
+    const f = e.target;
+    const box = f.validity && f.validity.valid && f.name && fieldBox(f);
+    const msg = box && box.querySelector(".field-error");
+    if (!msg) return;
+    msg.remove();
+    f.removeAttribute("aria-invalid");
+  }));
+
   // "/" anywhere outside a field jumps to the notes search
   document.addEventListener("keydown", (e) => {
     if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;

@@ -1675,6 +1675,10 @@ main .who > [role=button]:focus-visible, .timeline-toolbar .zoom > button:focus-
 .ip-more .cap-chips { margin-bottom: 0.5rem; }
 .ip-head { margin: 0.5rem 0 0.3rem; font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; color: var(--pico-muted-color); }
 .ip-none { margin: 0; }
+.ip { scroll-margin-top: 5rem; }
+/* what is missing in a form, written at the field (app.js, "invalid") */
+.field-error { display: block; margin: 0 0 0.5rem; color: var(--dm-overdue); font-weight: 600; }
+.ip:has(.field-error) .ip-top .ip-chip { border-color: var(--dm-overdue); }
 .cap-foot { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
 .cap-foot form { margin: 0; }
 .cap-foot label[role=button], .cap-foot button { margin: 0; width: auto; }
