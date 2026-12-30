@@ -9,6 +9,7 @@ from sqlalchemy import select
 
 from domownik import kitchen, notify
 from domownik.config import today
+from domownik.domain.shopping import parse_entry
 from domownik.models import Item, MealPlan, PantryItem, PushSubscription, Recipe, ShoppingItem
 
 HX = {"HX-Request": "true"}
@@ -241,3 +242,19 @@ def test_auto_opened_shop_window_does_not_reopen(auth_client, db):
     page = auth_client.get(f"/kuchnia/przepisy/{rec.id}?zakupy=1").text
     assert 'hx-trigger="click, load"' in page and "history.replaceState" in page
     assert "history.replaceState" not in auth_client.get(f"/kuchnia/przepisy/{rec.id}").text
+
+
+def test_pantry_needs_the_same_product():
+    def have(ingredient: str, *pantry: str) -> str | None:
+        name = parse_entry(ingredient)[0]
+        got = kitchen.at_home(name, [PantryItem(name=p) for p in pantry])
+        return got.name if got else None
+
+    assert have("1 łyżka sosu sojowego", "Sos pomidorowy") is None
+    assert have("2 łyżeczki mielonego cynamonu", "Kawa mielona", "Mielona wołowina") is None
+    assert have("1 łyżka sosu sojowego", "Sos pomidorowy", "Sos sojowy") == "Sos sojowy"
+    assert have("2 łyżeczki mielonego cynamonu", "Cynamon") == "Cynamon"
+    assert have("2 jajka", "Jajko") == "Jajko" and have("6 papryk", "Papryka") == "Papryka"
+    assert have("200 g mąki pszennej typ 450", "Mąka pszenna tortowa") == "Mąka pszenna tortowa"
+    assert have("250 g śmietany, min. 30% tłuszczu", "Śmietana 18%") == "Śmietana 18%"
+    assert have("sól do smaku", "Sól") == "Sól"

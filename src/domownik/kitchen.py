@@ -6,7 +6,6 @@ entries, and the pantry is matched by name so things already at home start untic
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 from datetime import date, timedelta
 
@@ -22,7 +21,6 @@ NOTIFY_DAYS = 1  # morning push: today / tomorrow …
 NOTIFY_EXPIRED_DAYS = 7  # … and things that went off in the last week (not forever)
 # shopping section → where it usually goes at home ("Kupione → do spiżarni")
 PLACE_BY_SECTION = {"nabial": "fridge", "mieso": "fridge", "mrozonki": "freezer"}
-_WORD = re.compile(r"\w+", re.UNICODE)
 
 
 def week_start(d: date) -> date:
@@ -61,22 +59,18 @@ def meals_on(db: Session, day: date) -> list[MealPlan]:
 # ---------------------------------------------------------------- pantry
 
 
-def _words(text: str) -> set[str]:
-    return {w for w in _WORD.findall(text.lower()) if len(w) >= 3}
-
-
-def _stem(w: str) -> str:
-    """Crude Polish stem – 'jajka'/'jajko' and 'mąki'/'mąka' meet (the word minus its ending, ≥ 3 letters)."""
-    return w[: max(3, len(w) - 2)]
+def _words(name: str) -> set[str]:
+    """The words of the product, in one form ('mąki pszennej' = 'Mąka pszenna'), without what follows a comma."""
+    return {w for w in name_key(name).split() if len(w) >= 3 and w.isalpha()}
 
 
 def at_home(name: str, pantry: list[PantryItem]) -> PantryItem | None:
-    """The pantry item that looks like this ingredient name ("mąka pszenna" ↔ "Mąka"), if any."""
-    stems = {_stem(w) for w in _words(name)}
-    if not stems:
-        return None
+    """The pantry item that is this ingredient: one name says the same or more ("mąka pszenna" ↔ "Mąka"), or
+    two words are shared. One shared word is not enough: "sos sojowy" ≠ "sos pomidorowy"."""
+    words = _words(name)
     for p in pantry:
-        if stems & {_stem(w) for w in _words(p.name)}:
+        have = _words(p.name)
+        if words and have and (words <= have or have <= words or len(words & have) >= 2):
             return p
     return None
 
