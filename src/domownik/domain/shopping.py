@@ -185,6 +185,13 @@ _TRAIL_QTY = re.compile(
 )
 
 
+_FRACTION = re.compile(r"^(?:(\d+)\s+)?([1-9])/([2-9])(?=\s)")
+
+
+def _decimal(m: re.Match) -> str:
+    return f"{int(m.group(1) or 0) + int(m.group(2)) / int(m.group(3)):.2f}".rstrip("0").rstrip(".").replace(".", ",")
+
+
 def parse_entry(text: str) -> tuple[str, str | None]:
     """'2 mleko' → ('Mleko', '2'); 'masło x2' → ('Masło', '×2'); 'jajka 10 szt' → ('Jajka', '10 szt');
     recipe lines in the list's own form: '5 jajek' → ('Jajka', '5'), 'laska cynamonu' → ('Cynamon', '1 laska')."""
@@ -199,6 +206,7 @@ def _split_qty(text: str) -> tuple[str, str | None]:
     text = " ".join((text or "").split())
     if not text:
         return "", None
+    text = _FRACTION.sub(_decimal, text)  # '1/4 szklanki' → '0,25 szklanki', '1 1/2 l' → '1,5 l'
     m = _LEAD_QTY.match(text)
     if m and not m.group(2)[0].isdigit():
         return m.group(2), _clean_qty(m.group(1))

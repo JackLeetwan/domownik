@@ -173,3 +173,62 @@ def test_pages_without_json_ld():
         120,
         5,
     )
+
+
+GROUPS = """<h1>Papryka faszerowana</h1><div><div><h3><span>Składniki</span></h3><div>6 porcji</div>
+  <div><div class="wyroznione">Marynata</div><ul><li>1/4 szklanki octu jabłkowego</li><li>1 łyżka oliwy</li></ul>
+  <div class="wyroznione">Papryki</div><ul><li>6 papryk</li><li>1 szklanka (250 ml) passaty pomidorowej</li>
+  <li>2 szklanki (500 ml) bulionu wołowego</li><li>1 mała puszka (1/2 szklanki) fasoli</li></ul></div></div>
+  <div><h3>Przygotowanie</h3><ul><li>Papryki nadziać.</li></ul></div></div>
+  <h3>Komentarze</h3><ul><li>Pyszne!</li></ul>"""
+GROUPS_URL = "https://www.kwestiasmaku.com/przepis/papryka"
+
+
+def test_ingredients_in_groups():
+    r = recipe_link.parse(GROUPS, GROUPS_URL)
+    assert len(r.ingredients) == 6 and r.ingredients[2] == "6 papryk" and r.steps == ["Papryki nadziać."]
+    # every group in an element of its own; no steps on the page – the comments still stay out
+    page = """<h1>Tarta</h1><h2>Składniki</h2>
+      <div><h4>Ciasto na spód tarty</h4><ul><li>250 g mąki pszennej tortowej</li><li>125 g zimnego masła</li></ul></div>
+      <div><h4>Krem</h4><ul><li>500 g mascarpone</li></ul></div>
+      <h2>Komentarze</h2><ul><li>Pyszne!</li></ul>"""
+    r = recipe_link.parse(page, "https://x.pl/p")
+    assert r.ingredients == ["250 g mąki pszennej tortowej", "125 g zimnego masła", "500 g mascarpone"]
+    # a short section: the element around it is not a new heading
+    page = "<h1>A</h1><div><p>Składniki</p><ul><li>2 jajka</li></ul></div><p>Opinie</p><ul><li>Super</li></ul>"
+    assert recipe_link.parse(page, "https://x.pl/p").ingredients == ["2 jajka"]
+
+
+def test_groups_from_link_to_the_list(auth_client, db, monkeypatch):
+    from domownik.models import ShoppingItem
+
+    monkeypatch.setattr(recipe_link, "fetch", lambda url: GROUPS)
+    win = auth_client.post("/kuchnia/do-zakupow/z-linku", data={"link": GROUPS_URL}, headers=HX).text
+    assert win.count('name="entry"') == 6
+    rec = db.scalar(select(Recipe))
+    auth_client.post("/kuchnia/do-zakupow", data={"entry": rec.ingredient_list}, headers=HX)
+    assert {s.name: s.qty for s in db.scalars(select(ShoppingItem))} == {
+        "Ocet jabłkowy": "0,25 szklanki",
+        "Oliwa": "1 łyżka",
+        "Papryka": "6",
+        "Passata pomidorowa": "1 szklanka",
+        "Bulion wołowy": "2 szklanki",
+        "Fasola": "1 puszka",
+    }
+
+
+def test_missing_ingredients_fetched_again(auth_client, db, monkeypatch):
+    """A recipe imported with only its first list: the missing ones are shown and added, own lines stay."""
+    monkeypatch.setattr(recipe_link, "fetch", lambda url: GROUPS)
+    rec = Recipe(name="Papryka", link=GROUPS_URL, ingredients="1/4 szklanki octu jabłkowego\n1 łyżka oliwy\nmoja sól")
+    db.add(rec)
+    db.commit()
+    url = f"/kuchnia/przepisy/{rec.id}/z-linku"
+    assert url in auth_client.get(f"/kuchnia/przepisy/{rec.id}").text
+    assert url in auth_client.get(f"/kuchnia/przepisy/{rec.id}/zakupy", headers=HX).text
+    win = auth_client.get(url, headers=HX).text
+    assert win.count('name="line"') == 4 and "oliwy" not in win
+    assert auth_client.post(url, data={}, headers=HX).status_code == 400
+    auth_client.post(url, data={"line": ["6 papryk", "1 mała puszka (1/2 szklanki) fasoli"]}, headers=HX)
+    db.expire_all()
+    assert rec.ingredient_list[2:] == ["moja sól", "6 papryk", "1 mała puszka (1/2 szklanki) fasoli"]

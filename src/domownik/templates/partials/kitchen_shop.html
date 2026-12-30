@@ -1,4 +1,4 @@
-{# Window: ingredients → shopping list. Needs: needs, title, many #}
+{# Window: ingredients → shopping list. Needs: needs, title, many, refetch #}
 <header>
   <button class="close" aria-label="Zamknij" data-close>✕</button>
   <h3 id="modal-title">🛒 {{ title }}</h3>
@@ -17,3 +17,4 @@
 {% else %}
 <p class="muted">Brak składników do dopisania – w przepisach nie ma jeszcze listy składników.</p>
 {% endif %}
+{% if refetch %}<p class="muted"><small>Czegoś brakuje?</small> <button type="button" class="outline secondary" hx-get="/kuchnia/przepisy/{{ refetch.id }}/z-linku" hx-target="#modal-body">↻ Pobierz składniki ponownie</button></p>{% endif %}

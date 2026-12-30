@@ -21,6 +21,7 @@ f sól: soli solą
 f cebula: cebuli cebulę cebulą cebule cebul
 f marchewka: marchewki marchewkę marchewek
 f marchew: marchwi
+f passata: passaty passatę
 f papryka: papryki paprykę papryką papryk
 f papryczka: papryczki papryczkę papryczek
 f cytryna: cytryny cytrynę cytryn
@@ -201,6 +202,9 @@ for _w in ("opak", "opakowanie", "opakowania", "opakowań", "opakowaniu"):
     UNIT_FORMS[_w] = "op"
 UNIT_FORMS |= {"but": "butelka", "łyżkę": "łyżka", "łyżeczkę": "łyżeczka", "szklankę": "szklanka"}
 
+# "mała puszka", "czubata łyżka" – the size before a unit
+_SIZE = re.compile(r"^(?:mał|duż|średni|czubat|kopiast|płask)[a-ząćęłńóśźż]*\s+(?=(\w+))", re.IGNORECASE)
+_BRACKET = re.compile(r"^\([^)]*\)\s*(?=\S)")
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
 _TAIL = re.compile(r"(\s*[,(].*|\s+(?:do|z|ze|na|w|we|bez|dla|od|o|i|lub|albo|bądź)\s.*)$", re.IGNORECASE)
 # oblique adjective endings (genitive, dative, instrumental, locative; sg and pl) – nominatives are left alone
@@ -224,7 +228,12 @@ def unit_word(lemma: str, amount: float | str) -> str:
 
 def split_unit(name: str, qty: str | None) -> tuple[str, str | None]:
     """'Laska cynamonu', qty '1' → ('cynamonu', '1 laska'); 'szczypta soli' → ('soli', '1 szczypta')."""
+    name = _BRACKET.sub("", name)  # '500 g (2 szt.) piersi'
+    size = _SIZE.match(name)
+    if size and size.group(1).lower() in UNIT_FORMS:
+        name = name[size.end() :]
     first, _, rest = name.partition(" ")
+    rest = _BRACKET.sub("", rest)  # 'szklanka (250 ml) passaty'
     lemma = UNIT_FORMS.get(first.lower().rstrip("."))
     if not lemma or not rest or (qty and not _NUMBER.fullmatch(qty)):
         return name, qty
@@ -297,5 +306,6 @@ def _stem(word: str) -> str:
 def key(name: str) -> str:
     """What two list rows are compared by: the canonical name before a comma or bracket, unknown words
     without their case ending ('Rabarbaru' = 'rabarbar', 'Tahini' = 'tahini')."""
-    head = re.split(r"\s*[,(]", canonical(name).lower(), maxsplit=1)[0]
+    full = canonical(name).lower()
+    head = re.split(r"\s*[,(]", full, maxsplit=1)[0] or full  # never empty: two such rows are not one product
     return " ".join(_stem(w) for w in head.split())

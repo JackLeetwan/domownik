@@ -1,0 +1,18 @@
+{# Window: ingredients of the recipe's page missing here. Needs: r, missing #}
+<header>
+  <button class="close" aria-label="Zamknij" data-close>✕</button>
+  <h3 id="modal-title">↻ {{ r.name }}</h3>
+</header>
+{% if missing %}
+<form hx-post="/kuchnia/przepisy/{{ r.id }}/z-linku" hx-swap="none" class="kitchen-shop">
+  <p class="muted"><small>Tych składników ze strony nie ma w przepisie. To, co już jest, zostaje bez zmian.</small></p>
+  <ul class="kitchen-shop-list">
+    {% for x in missing %}
+    <li><label><input type="checkbox" name="line" value="{{ x }}" checked> <span>{{ x }}</span></label></li>
+    {% endfor %}
+  </ul>
+  <footer class="modal-actions"><button type="submit">Dopisz do przepisu</button></footer>
+</form>
+{% else %}
+<p class="muted">Nic nie brakuje – wszystkie składniki ze strony są w przepisie.</p>
+{% endif %}

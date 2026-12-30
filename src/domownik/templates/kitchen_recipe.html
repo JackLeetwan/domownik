@@ -19,6 +19,7 @@
   {% if upcoming %}<p class="muted">W jadłospisie: {% for m in upcoming %}<a href="/kuchnia/jadlospis?t={{ m.day.isoformat() }}#d{{ m.day.isoformat() }}">{{ m.day|d(weekday=True) }} ({{ MEALS.get(m.meal, '')|lower }})</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
   <footer class="recipe-actions">
     <a href="/kuchnia/przepisy/{{ r.id }}/edycja" role="button" class="outline secondary">Edytuj</a>
+    {% if r.link %}<button type="button" class="outline secondary" hx-get="/kuchnia/przepisy/{{ r.id }}/z-linku" hx-target="#modal-body">↻ Pobierz składniki ponownie</button>{% endif %}
     <form method="post" action="/kuchnia/przepisy/{{ r.id }}/usun" class="inline" hx-confirm="Usunąć przepis „{{ r.name }}”? W jadłospisie zostanie sama nazwa."><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit" class="outline secondary">Usuń</button></form>
   </footer>
 </article>

@@ -97,3 +97,19 @@ def test_add_qty(a, b, total):
 )
 def test_recipe_lines_in_the_lists_form(text, name, qty):
     assert parse_entry(text) == (name, qty)
+
+
+def test_fractions_brackets_and_sizes():
+    from domownik.domain.grocery_names import key
+    from domownik.domain.shopping import parse_entry
+
+    for text, want in {
+        "1/2 łyżeczki cukru": ("Cukier", "0,5 łyżeczki"),
+        "1 1/2 szklanki mleka": ("Mleko", "1,5 szklanki"),
+        "3/4 szklanki (150 g) ryżu Arborio": ("Ryż Arborio", "0,75 szklanki"),
+        "500 g (2 szt.) piersi": ("Pierś", "500 g"),
+        "1 mały ząbek czosnku": ("Czosnek", "1 ząbek"),
+        "rura 1/2 cala": ("Rura 1/2 cala", None),
+    }.items():
+        assert parse_entry(text) == want, text
+    assert key("(250 ml) passaty") != key("(500 ml) bulionu") and key("(250 ml) passaty")

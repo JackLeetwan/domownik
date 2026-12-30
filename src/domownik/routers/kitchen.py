@@ -120,11 +120,18 @@ def plan_delete(plan_id: int, db: Session = Depends(get_db), user: User = Depend
 
 
 def _shop_modal(request: Request, db: Session, user: User, recipes: list[Recipe], title: str) -> HTMLResponse:
+    refetch = recipes[0] if len(recipes) == 1 and recipes[0].link else None
     pantry = kitchen.pantry_items(db)
     return render(
         request,
         "partials/kitchen_shop.html",
-        {"user": user, "needs": kitchen.needs(recipes, pantry), "title": title, "many": len(recipes) > 1},
+        {
+            "user": user,
+            "needs": kitchen.needs(recipes, pantry),
+            "title": title,
+            "many": len(recipes) > 1,
+            "refetch": refetch,
+        },
     )
 
 
@@ -336,6 +343,34 @@ def recipe_page(
 def recipe_shopping(request: Request, rid: int, db: Session = Depends(get_db), user: User = Depends(current_user)):
     r = _recipe(db, rid)
     return _shop_modal(request, db, user, [r], f"Składniki: {r.name}")
+
+
+@router.get("/przepisy/{rid}/z-linku")
+async def recipe_refetch(request: Request, rid: int, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """The page of the recipe read again: a window with the ingredients missing here."""
+    r = _recipe(db, rid)
+    try:
+        got = await run_in_threadpool(recipe_link.load, r.link or "")
+    except recipe_link.RecipeLinkError as exc:
+        return _error(str(exc))
+    here = {recipe_link.tidy_ingredient(x).lower() for x in r.ingredient_list}
+    missing = [x for x in got.ingredients if x.lower() not in here]
+    return render(request, "partials/kitchen_refetch.html", {"user": user, "r": r, "missing": missing})
+
+
+@router.post("/przepisy/{rid}/z-linku", dependencies=[Depends(verify_csrf)])
+async def recipe_add_missing(
+    request: Request, rid: int, db: Session = Depends(get_db), user: User = Depends(current_user)
+):
+    """The ticked ones go under the ingredients already here – nothing written by hand is changed."""
+    r = _recipe(db, rid)
+    form = await request.form()
+    lines = [" ".join(str(x).split()) for x in form.getlist("line")]
+    if not any(lines):
+        return _error("Zaznacz, co dopisać do przepisu")
+    r.ingredients = "\n".join([*(r.ingredients or "").splitlines(), *filter(None, lines)])
+    db.commit()
+    return _redirect(f"/kuchnia/przepisy/{r.id}")
 
 
 @router.get("/przepisy/{rid}/edycja")

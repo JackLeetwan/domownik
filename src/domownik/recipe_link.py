@@ -164,6 +164,8 @@ _SKIP = {"script", "style", "noscript", "svg", "template", "nav", "footer", "for
 _VOID = {"meta", "link", "br", "img", "input", "hr", "source", "wbr", "area", "base", "col", "embed", "track"}
 _ING_LABEL = re.compile(r"^(składniki|skladniki|ingredients|zutaten)\b", re.IGNORECASE)
 _STEP_LABEL = re.compile(r"^(przygotowanie|sposób przygotowania|wykonanie|instructions|zubereitung)\b", re.IGNORECASE)
+_LETTER = re.compile(r"[^\W\d_]")  # a counter or a page number is not an item
+_LEVEL = {f"h{i}": i for i in range(1, 7)}
 
 
 class _Blocks(HTMLParser):
@@ -219,17 +221,49 @@ def _list_after(blocks: list[tuple[str, str, str]], label: re.Pattern) -> list[s
     out: list[str] = []
     state, gap = None, 0  # None | "wait" (heading seen) | "in" (taking items)
     for tag, _prop, text in blocks:
-        if tag != "li" and tag != "/list" and len(text) <= 60 and label.match(text):
+        around = bool(out) and out[-1] in text  # the element around the list just read, not a new heading
+        if tag != "li" and tag != "/list" and len(text) <= 60 and label.match(text) and not around:
             state, gap = "wait", 0
         elif state and tag == "li":
             state = "in"
-            if re.search(r"[^\W\d_]", text):  # a counter or a page number is not an ingredient
+            if _LETTER.search(text):
                 out.append(text)
         elif state and tag == "/list":
             state = None if state == "in" else state
         elif state == "wait":
             gap += 1
             if gap > 8:  # a heading without a list right under it
+                state = None
+    return out
+
+
+def _ingredients_after(blocks: list[tuple[str, str, str]]) -> list[str]:
+    """Every list of the 'Składniki' section, also in groups ('Marynata' + list, 'Papryki' + list).
+
+    The section ends with the steps, a heading as high as its own, a longer text or the element around it all
+    – so the comments under a recipe are not ingredients.
+    """
+    out: list[str] = []
+    state, gap, level = None, 0, 7  # None | "wait" (heading seen) | "in" (taking items) | "between" (lists)
+    for tag, _prop, text in blocks:
+        if tag == "li":
+            if state:
+                state = "in"
+                if _LETTER.search(text):
+                    out.append(text)
+            continue
+        if tag == "/list":
+            state = "between" if state == "in" else state
+            continue
+        around = bool(out) and out[-1] in text  # elements come as they end: this one holds the list just read
+        if _ING_LABEL.match(text) and (around or len(text) <= 60):
+            state, gap, level = (None if around else "wait"), 0, _LEVEL.get(tag, 7)
+        elif state == "wait":
+            gap += 1
+            if gap > 8:  # a heading without a list right under it
+                state = None
+        elif state == "between" and not around:
+            if len(text) > 60 or _STEP_LABEL.match(text) or _LEVEL.get(tag, 8) <= level:
                 state = None
     return out
 
@@ -245,7 +279,7 @@ def _from_html(page: str, url: str) -> LinkedRecipe | None:
     ingredients = [t for _, prop, t in blocks if prop in ("recipeIngredient", "ingredients")]
     steps = [t for _, prop, t in blocks if prop == "recipeInstructions"]
     if not ingredients:
-        ingredients = _list_after(blocks, _ING_LABEL)
+        ingredients = _ingredients_after(blocks)
     if not steps:
         steps = _list_after(blocks, _STEP_LABEL)
     if not ingredients:
