@@ -178,6 +178,11 @@ self.addEventListener("push", (event) => {
 });
 
 async function openApp(url) {
+  // a link to another site (e.g. a shop offer) gets its own tab; the open app stays where it is
+  if (new URL(url, self.location.origin).origin !== self.location.origin) {
+    await self.clients.openWindow(url);
+    return;
+  }
   const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
   for (const c of all) {
     if (new URL(c.url).origin === self.location.origin && "focus" in c) {
